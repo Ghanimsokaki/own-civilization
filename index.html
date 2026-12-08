@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Worldseed: god sandbox</title>
+<meta name="claude:search" content="Worldseed is a god sandbox game where you shape a pixel world, spawn tribes of humans, sylvans, grunts and stonefolk, and watch kingdoms grow, build cities and go to war. You can raise land, rain, set fires, drop meteors and spread plague, write your own custom world events, and talk to kingdom leaders to tell them what to do. It looks like a colourful pixel-art island map in a dark game frame, similar to god games and civilization sandboxes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;500;700&display=swap">
+<style>
+/* VOICE: playful, mythic, a toy world you hold in your hands
+   IDEA: a god's scrying table: the living map is the board, the side panel is the god's book of powers
+   PICTURE: the pixel world itself, large, with tiny villagers, houses, borders, fire and meteors
+   COLOUR and TYPE: night-violet frame, sea blue world, coral accent for divine actions; Pixelify Sans titles, Rubik body
+   LAYOUT: top bar with year and speed, map large on the left, tabbed book on the right, chronicle below; stacks on phones */
+:root{color-scheme:dark;--bg:#15121f;--panel:#1f1b2e;--panel2:#2a2540;--line:#3a3358;--ink:#f1ecf8;--mut:#aaa3c2;--acc:#ff6b4a;--acc2:#ffd166;--sea:#123a66}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans",Rubik,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--panel2);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:6px 12px}
+button:hover{border-color:#5b5185}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+input,select{background:#151223;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:6px 10px;font-size:16px;width:100%}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;padding:12px max(2vw,12px);background:var(--panel);border-bottom:1px solid var(--line)}
+.top h1{font-size:30px;color:var(--acc2)}
+.top h1 small{font-size:15px;color:var(--mut);font-family:Rubik;font-weight:400;margin-left:8px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mut);font-size:14px}
+.stats b{color:var(--ink);font-variant-numeric:tabular-nums;font-size:16px}
+.speed{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.speed button.on{background:var(--acc);border-color:var(--acc);color:#1a0d08;font-weight:700}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;padding:14px max(2vw,12px)}
+.stage{position:relative;height:clamp(340px,70vh,820px);background:var(--sea);border:2px solid var(--line);border-radius:14px;overflow:hidden;touch-action:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.hud:empty{display:none}.hud{position:absolute;left:10px;bottom:10px;background:#15121fd9;border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:13px;pointer-events:none;max-width:70%}
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:44px;min-height:44px;padding:0;background:#15121fd9;font-weight:700}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;max-height:clamp(340px,70vh,820px);overflow:hidden}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-radius:0;background:transparent;min-height:46px;color:var(--mut);font-weight:500}
+.tabs button.on{color:var(--ink);box-shadow:inset 0 -3px var(--acc)}
+.pane{display:none;padding:14px;overflow:auto;flex:1}
+.pane.on{display:block}
+.pane h3{font-size:17px;color:var(--acc2);margin:12px 0 8px}
+.pane h3:first-child{margin-top:0}
+.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.tools button{display:flex;align-items:center;gap:8px;text-align:left;font-size:14px}
+.tools button i{width:14px;height:14px;border-radius:4px;flex:none;background:var(--c);box-shadow:inset 0 -3px #0004}
+.tools button.on{background:#3b2a3a;border-color:var(--acc);color:#fff}
+.row{display:flex;gap:8px;align-items:center;margin:10px 0}
+.row label{font-size:14px;color:var(--mut);flex:none}
+input[type=range]{accent-color:var(--acc);padding:0;border:0;background:none}
+.info{margin-top:12px;background:#151223;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;color:var(--mut);min-height:60px}
+.info b{color:var(--ink)}
+.f{display:grid;gap:8px}
+.f label{font-size:13px;color:var(--mut);display:grid;gap:3px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.primary{background:var(--acc);border-color:var(--acc);color:#1a0d08;font-weight:700}
+.evs{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.evs li{background:#151223;border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center}
+.evs small{display:block;color:var(--mut);font-size:13px}
+.evs button{min-height:36px;padding:4px 10px;font-size:14px}
+.chat{background:#151223;border:1px solid var(--line);border-radius:10px;height:clamp(180px,32vh,300px);overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:90%;padding:7px 10px;border-radius:10px;font-size:14px;background:var(--panel2);border-left:4px solid var(--c,#888)}
+.msg.me{align-self:flex-end;background:#3b2a3a;border-left:0;border-right:4px solid var(--acc)}
+.msg b{display:block;font-size:13px;color:var(--c,var(--acc2))}
+.msg.me b{color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips button{min-height:32px;font-size:13px;padding:3px 10px;border-radius:99px}
+.say{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.note{font-size:13px;color:var(--mut);margin:6px 0 0}
+.kl{display:grid;gap:8px}
+.k{background:#151223;border:1px solid var(--line);border-left:6px solid var(--c);border-radius:10px;padding:8px 10px;font-size:14px}
+.k h4{margin:0 0 2px;font-size:15px}
+.k .meta{color:var(--mut);font-size:13px}
+.bar{height:6px;background:#2a2540;border-radius:3px;margin-top:5px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--acc2)}
+.chron{margin:0 max(2vw,12px) 24px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.chron h2{font-size:20px;color:var(--acc2);margin-bottom:8px}
+#log{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;font-size:14px;display:grid;gap:3px}
+#log li{color:var(--mut)}#log li b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;margin-right:6px}
+#log li.war{color:#ff9a85}#log li.god{color:var(--acc2)}#log li.good{color:#9fe3a8}
+@media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}.side{max-height:none}.stage{height:clamp(300px,62vh,600px)}.speed{margin-left:0}}
+@media(max-width:600px){.stage{height:auto;aspect-ratio:4/3}.top h1 small{display:none}.chat{height:240px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Worldseed<small>grow a civilization, or end one</small></h1>
+  <div class="stats" id="stats"></div>
+  <div class="speed" id="speed">
+    <button data-s="0">Pause</button><button data-s="1" class="on">1×</button><button data-s="2">2×</button><button data-s="4">4×</button>
+    <button id="newWorld">New world</button>
+  </div>
+</header>
+<main class="wrap">
+  <section class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div class="hud" id="hud">Pick a power, then click the map. Right-drag or the Move tool pans, scroll zooms.</div>
+    <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit map">Fit</button></div>
+  </section>
+  <aside class="side">
+    <nav class="tabs" id="tabs">
+      <button data-p="powers" class="on">Powers</button><button data-p="events">Events</button><button data-p="talk">Talk</button><button data-p="kingdoms">Kingdoms</button>
+    </nav>
+    <div class="pane on" id="p-powers">
+      <div id="toolGroups"></div>
+      <div class="row"><label for="brush">Brush size</label><input type="range" id="brush" min="1" max="8" value="3"><span id="brushV">3</span></div>
+      <div class="info" id="info">Use <b>Inspect</b> and click a city to read about it.</div>
+    </div>
+    <div class="pane" id="p-events">
+      <h3>Write your own event</h3>
+      <form class="f" id="evForm">
+        <label>Name<input id="evName" required maxlength="40" placeholder="The Night of Falling Stars"></label>
+        <div class="two">
+          <label>What happens<select id="evType"></select></label>
+          <label>Who it hits<select id="evTarget">
+            <option value="all">Everyone</option><option value="random">A random kingdom</option>
+            <option value="strongest">The strongest</option><option value="weakest">The weakest</option></select></label>
+        </div>
+        <div class="two">
+          <label>Strength <span id="evPowV">3</span><input type="range" id="evPow" min="1" max="5" value="3"></label>
+          <label>Repeats<select id="evEvery"><option value="0">Only when I trigger it</option><option value="5">Every 5 years</option><option value="10">Every 10 years</option><option value="25">Every 25 years</option><option value="50">Every 50 years</option></select></label>
+        </div>
+        <label>Story line for the chronicle (optional)<input id="evMsg" maxlength="120" placeholder="The prophets warned of this day."></label>
+        <button class="primary">Create event</button>
+      </form>
+      <h3>Your events</h3>
+      <ul class="evs" id="evList"></ul>
+    </div>
+    <div class="pane" id="p-talk">
+      <div class="row"><label for="to">Speak to</label><select id="to"></select></div>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <form class="say" id="say"><input id="msg" maxlength="300" placeholder="Tell your people what to do…" autocomplete="off"><button class="primary">Speak</button></form>
+      <p class="note" id="aiNote">Leaders answer from their own scrolls. They obey if their faith in you is strong.</p>
+    </div>
+    <div class="pane" id="p-kingdoms"><div class="kl" id="kl"></div></div>
+  </aside>
+</main>
+<section class="chron"><h2>Chronicle</h2><ol id="log"></ol></section>
+<script>
+{
+const $=s=>document.querySelector(s), R=Math.random, ri=n=>Math.floor(R()*n), pick=a=>a[ri(a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const W=192,H=120,N=W*H,YEAR=120,TS=4,CELL=4,GW=W/CELL,GH=H/CELL;
+const COLS=['#e8483c','#3f86f0','#f5c518','#a259e0','#ff8a2a','#22c6b5','#ef5fae','#93d94f','#f4f4f4','#6a5cff','#c48b58','#2ab3ff'];
+const CNAMES=['red','blue','yellow','purple','orange','teal','pink','lime','white','indigo','brown','sky'];
+const RACES={
+ human:{n:'Humans',pre:['Al','Bran','Cor','Del','Ed','Fal','Gar','Hal','Mar','Ros','Tor','Ver','Ash','Wil'],suf:['ton','mar','wick','ford','holm','vale','dor','ia','burg','mere'],title:['King','Queen'],grow:1,agg:1,str:1,c:'#e8c9a0',voice:['As you command, Great One.','By your holy will.','The crown hears you, Lord of Skies.']},
+ sylvan:{n:'Sylvans',pre:['Ael','Sil','Lia','Thal','Eri','Ny','Val','Cel','Ith','Lor'],suf:['wen','thir','las','ion','riel','dell','anor','wyn'],title:['High Elder','Moon Elder'],grow:.8,agg:.6,str:.95,c:'#9fe3a8',voice:['The leaves whisper your will.','As the river bends to the sea, we bend to you.','So it shall grow.']},
+ grunt:{n:'Grunts',pre:['Gor','Thra','Ruk','Mog','Zug','Kra','Grom','Uz','Bol','Nar'],suf:['gash','nak','dur','rok','muk','zag','gul','bash'],title:['Warchief','Warchief'],grow:1.25,agg:1.8,str:1.3,c:'#b5d16a',voice:['GRAH! Big sky-boss speaks!','Hrrm. We do it.','Sky-boss wants, Grunts give!']},
+ stone:{n:'Stonefolk',pre:['Dur','Bar','Khaz','Gim','Thor','Bor','Mor','Dain','Bal','Rur'],suf:['heim','grim','dun','rak','hold','bek','mund','dek'],title:['Thane','Thane'],grow:.7,agg:.9,str:1.45,mount:true,c:'#c9b8a6',voice:['Aye, by stone and hammer.','Carved and done, Great One.','The mountain hears you.']}
+};
+const TOOLS=[
+ ['World',[['inspect','Inspect','#ffffff'],['pan','Move map','#8a84a3'],['raise','Raise land','#8fbf5a'],['lower','Sink land','#2a6fb0'],['forest','Grow forest','#2f7d3a'],['rain','Rain','#7fc8ff']]],
+ ['Life',[['human','Humans','#e8c9a0'],['sylvan','Sylvans','#9fe3a8'],['grunt','Grunts','#b5d16a'],['stone','Stonefolk','#c9b8a6']]],
+ ['Wrath',[['fire','Fire','#ff7a2a'],['bolt','Lightning','#fff27a'],['meteor','Meteor','#ff4a3d'],['plague','Plague','#9acd32'],['quake','Earthquake','#a0785a']]],
+ ['Grace',[['bless','Blessing','#ffd166']]]];
+const CONT={raise:1,lower:1,forest:1,rain:1,fire:1,plague:1,bless:1};
+const EVT={plague:'Plague',meteors:'Meteor shower',golden:'Golden age',famine:'Famine',war:'Great war',peace:'Era of peace',wildfire:'Wildfire',flood:'Great flood',drought:'Drought (seas fall)',rebellion:'Rebellion',bless:'Divine blessing',quake:'Earthquakes',migration:'A new tribe arrives'};
+
+let SEA,hgt,tree,fire,bld,own,jit,cities,kings,units,fx,year,tick,speed=1,terDirty,ownDirty,shake=0,rel,kpop,khouse;
+let tool='inspect',brush=3,hover=null,down=false,panning=null,lastTer=0;
+const grid=Array.from({length:GW*GH},()=>[]);
+const cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage');
+const tcv=document.createElement('canvas');tcv.width=W*TS;tcv.height=H*TS;const tctx=tcv.getContext('2d');const timg=tctx.createImageData(W*TS,H*TS);
+const ocv=document.createElement('canvas');ocv.width=W;ocv.height=H;const octx=ocv.getContext('2d');const oimg=octx.createImageData(W,H);
+const view={s:4,x:0,y:0,z:1};
+
+function noise(seed){const p=new Float32Array(65536);let s=seed%2147483647||1;for(let i=0;i<p.length;i++){s=s*16807%2147483647;p[i]=s/2147483647}
+ return(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),g=(a,b)=>p[((a&255)<<8)|(b&255)];
+ return g(xi,yi)*(1-u)*(1-v)+g(xi+1,yi)*u*(1-v)+g(xi,yi+1)*(1-u)*v+g(xi+1,yi+1)*u*v}}
+const ter=i=>{const h=hgt[i];return h<SEA-.08?0:h<SEA?1:h<SEA+.025?2:h<.74?3:h<.88?4:5};
+const TNAME=['Deep ocean','Shallow water','Beach','Grassland','Mountains','Snowy peaks'];
+const inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
+const walk=(i,k)=>{const t=ter(i);return t===2||t===3||(t===4&&k>=0&&RACES[kings[k].race].mount)};
+const alive=()=>kings.filter(k=>!k.dead);
+const kname=k=>`${k.name} (${CNAMES[k.id%12]})`;
+const rk=(a,b)=>a<b?a*1000+b:b*1000+a;
+const getRel=(a,b)=>rel.get(rk(a,b))??10;
+const setRel=(a,b,v)=>rel.set(rk(a,b),Math.max(-100,Math.min(100,v)));
+const atWar=(a,b)=>a!==b&&getRel(a,b)<=-50;
+const gname=r=>pick(RACES[r].pre)+pick(RACES[r].suf);
+
+function genWorld(){
+ const seed=1+ri(2e9),n=noise(seed),n2=noise(seed+99);
+ SEA=.42;hgt=new Float32Array(N);tree=new Uint8Array(N);fire=new Uint8Array(N);bld=new Int16Array(N);own=new Int16Array(N).fill(-1);jit=new Float32Array(N);
+ cities=[];kings=[];units=[];fx=[];year=0;tick=0;rel=new Map();kpop=[];khouse=[];
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=0,a=1,f=1/36,t=0;for(let o=0;o<5;o++){v+=n(x*f+o*17,y*f)*a;t+=a;a*=.5;f*=2}v=(v/t-.5)*1.9+.5;
+  const dx=(x/W-.5)*2,dy=(y/H-.5)*2,d=dx*dx*.85+dy*dy;const i=y*W+x;hgt[i]=Math.max(0,Math.min(1,v-.42*d+.1));jit[i]=R()}
+ for(let i=0;i<N;i++){const x=i%W,y=(i/W)|0;if(ter(i)===3&&n2(x/9,y/9)>.52&&R()<.85)tree[i]=1}
+ $('#log').innerHTML='';log('A new world rises from the sea.','god');
+ const races=Object.keys(RACES).sort(()=>R()-.5);for(let j=0;j<3;j++){const s=landSpot(30);if(s)newKingdom(races[j],s.x,s.y)}
+ terDirty=true;calcOwn();fit();renderKs();renderTo();
+}
+function landSpot(minD){for(let t=0;t<400;t++){const x=8+ri(W-16),y=8+ri(H-16),i=y*W+x;if(ter(i)===3&&cities.every(c=>c.dead||Math.hypot(c.x-x,c.y-y)>minD))return{x,y}}return null}
+function log(t,cls=''){const li=document.createElement('li');if(cls)li.className=cls;li.innerHTML=`<b>Year ${year}</b>${esc(t)}`;const l=$('#log');l.prepend(li);while(l.children.length>120)l.lastChild.remove()}
+
+function newKingdom(race,x,y,quiet){const id=kings.length,Rc=RACES[race];
+ const k={id,race,name:gname(race),col:COLS[id%12],leader:gname(race),title:pick(Rc.title),faith:65,focus:'balanced',focusT:0,boost:0,famine:0,target:-1,dead:false,born:year};
+ kings.push(k);kings.forEach(o=>o!==k&&setRel(id,o.id,10));kpop[id]=0;khouse[id]=0;
+ foundCity(id,x,y);for(let j=0;j<7;j++)spawnUnit(id,x+R()*2-1,y+R()*2-1,j<1?'w':'v');
+ if(!quiet)log(`The ${Rc.n} of ${kname(k)} awaken, led by ${k.title} ${k.leader}.`,'good');renderTo();return k}
+function foundCity(k,x,y){const c={x,y,k,name:gname(kings[k].race),houses:0,r:4,dead:false,id:cities.length};cities.push(c);if(tree[y*W+x])tree[y*W+x]=0,terDirty=true;return c}
+function spawnUnit(k,x,y,kind){if(units.length>3000)return;units.push({x,y,k,kind,hp:kind==='w'?60:30,age:0,life:YEAR*(35+R()*30),tx:x,ty:y,cd:0,sick:0})}
+function destroyBld(i){const c=bld[i]-1;if(c>=0){cities[c].houses=Math.max(0,cities[c].houses-1);bld[i]=0}}
+function ruinCity(c,why){if(c.dead)return;c.dead=true;for(let i=0;i<N;i++)if(bld[i]===c.id+1)bld[i]=0;c.houses=0;log(`The city of ${c.name} was ${why}.`,'war')}
+
+function calcOwn(){const best=new Float32Array(N).fill(9);own.fill(-1);khouse.fill(0);
+ for(const c of cities){if(c.dead)continue;if(ter(c.y*W+c.x)<2){ruinCity(c,'swallowed by the sea');continue}
+  khouse[c.k]+=c.houses;const r=c.r=4+Math.sqrt(c.houses)*1.7,Rr=Math.ceil(r);
+  for(let y=c.y-Rr;y<=c.y+Rr;y++)for(let x=c.x-Rr;x<=c.x+Rr;x++){if(!inb(x,y))continue;const i=y*W+x;if(ter(i)<2)continue;const d=Math.hypot(x-c.x,y-c.y)/r;if(d<1&&d<best[i]){best[i]=d;own[i]=c.k}}}
+ ownDirty=true}
+
+function chooseTarget(u){const K=kings[u.k];let cx=u.x,cy=u.y,rad=8;
+ if(u.kind==='w'&&K.target>=0&&!cities[K.target].dead&&atWar(u.k,cities[K.target].k)&&K.focus!=='defend'){const c=cities[K.target];cx=c.x;cy=c.y;rad=3}
+ else{let best=null,bd=1e9;for(const c of cities)if(!c.dead&&c.k===u.k){const d=(c.x-u.x)**2+(c.y-u.y)**2;if(d<bd){bd=d;best=c}}if(best){cx=best.x;cy=best.y;rad=best.r+2}}
+ for(let t=0;t<10;t++){const x=cx+(R()*2-1)*rad,y=cy+(R()*2-1)*rad;if(inb(x|0,y|0)&&walk((y|0)*W+(x|0),u.k)){u.tx=x;u.ty=y;return}}u.tx=u.x;u.ty=u.y}
+
+function step(){tick++;
+ for(const g of grid)g.length=0;kpop.fill(0);
+ for(const u of units){if(u.hp>0){grid[Math.min(GH-1,(u.y/CELL)|0)*GW+Math.min(GW-1,(u.x/CELL)|0)].push(u);kpop[u.k]++}}
+ if(tick%3===0)fireStep();
+ for(const u of units)if(u.hp>0)unitStep(u);
+ for(const c of cities)if(!c.dead)cityStep(c);
+ if(tick%20===0)captureStep();
+ if(tick%30===0)calcOwn();
+ if(tick%60===0)for(const k of alive())pickTarget(k);
+ if(tick%YEAR===0)yearStep();
+ units=units.filter(u=>u.hp>0);
+}
+function near(u,r,fn){const gx=(u.x/CELL)|0,gy=(u.y/CELL)|0;for(let y=gy-1;y<=gy+1;y++)for(let x=gx-1;x<=gx+1;x++){if(x<0||y<0||x>=GW||y>=GH)continue;for(const o of grid[y*GW+x])if(o!==u&&o.hp>0&&Math.abs(o.x-u.x)<r&&Math.abs(o.y-u.y)<r)if(fn(o))return}}
+function unitStep(u){const K=kings[u.k];u.age++;if(u.age>u.life){u.hp=0;return}
+ const ti=(u.y|0)*W+(u.x|0),t=ter(ti);
+ if(fire[ti])u.hp-=2;if(t===0)u.hp-=1;if(K.famine&&R()<.0008)u.hp=0;
+ if(u.sick){u.sick++;if(R()<.003)u.hp=0;if(u.sick>700)u.sick=0;if(R()<.05)near(u,1.2,o=>{if(!o.sick&&R()<.3)o.sick=1;return true})}
+ if(u.hp<=0)return;
+ if(u.cd>0)u.cd--;else near(u,1.3,o=>{if(atWar(u.k,o.k)){o.hp-=(u.kind==='w'?7:2.5)*RACES[K.race].str*(.5+R());u.cd=12;u.tx=o.x;u.ty=o.y;return true}});
+ const dx=u.tx-u.x,dy=u.ty-u.y,d=Math.hypot(dx,dy);
+ if(d<.3||R()<.003){chooseTarget(u);return}
+ const sp=(u.kind==='w'?.075:.055)*(t===4?.5:1),nx=u.x+dx/d*sp,ny=u.y+dy/d*sp,ni=(ny|0)*W+(nx|0);
+ if(inb(nx|0,ny|0)&&(walk(ni,u.k)||!walk(ti,u.k)&&ter(ni)>=1)){u.x=nx;u.y=ny}else chooseTarget(u)}
+function cityStep(c){const K=kings[c.k],Rc=RACES[K.race],pop=kpop[c.k],cap=khouse[c.k]*4+8;
+ const war=alive().some(o=>atWar(K.id,o.id));
+ let gp=.0011*(1+c.houses*.45)*Rc.grow*(K.focus==='grow'?2.2:1)*(K.boost?1.8:1)*(K.famine?.15:1);
+ if(pop<cap&&R()<gp){const wch=(war?.35:.1)*(K.focus==='defend'||K.focus==='war'?2:1);spawnUnit(c.k,c.x+R()-.5,c.y+R()-.5,R()<wch?'w':'v');kpop[c.k]++}
+ if(pop>khouse[c.k]*1.4&&R()<.007*(K.focus==='build'?2.5:1)*(K.boost?1.5:1)){
+  for(let t=0;t<8;t++){const a=R()*6.283,rr=1.5+R()*Math.max(1,c.r*.85),x=Math.round(c.x+Math.cos(a)*rr),y=Math.round(c.y+Math.sin(a)*rr);if(!inb(x,y))continue;const i=y*W+x;
+   if((x!==c.x||y!==c.y)&&walk(i,c.k)&&!bld[i]&&!fire[i]&&(own[i]===c.k||own[i]<0)){if(tree[i]&&K.race!=='sylvan'){tree[i]=0;terDirty=true}bld[i]=c.id+1;c.houses++;khouse[c.k]++;break}}}}
+function pickTarget(k){let cap=cities.find(c=>!c.dead&&c.k===k.id);k.target=-1;if(!cap)return;let bd=1e9;
+ for(const c of cities)if(!c.dead&&atWar(k.id,c.k)){const d=Math.hypot(c.x-cap.x,c.y-cap.y);if(d<bd){bd=d;k.target=c.id}}}
+function captureStep(){for(const c of cities){if(c.dead)continue;const cnt={};
+ for(const u of units)if(u.hp>0&&Math.abs(u.x-c.x)<3&&Math.abs(u.y-c.y)<3)cnt[u.k]=(cnt[u.k]||0)+(u.kind==='w'?1:.3);
+ if(cnt[c.k])continue;let best=-1,bv=0;for(const k in cnt)if(atWar(+k,c.k)&&cnt[k]>bv){bv=cnt[k];best=+k}
+ if(best>=0){const old=kings[c.k];c.k=best;log(`${kname(kings[best])} captured ${c.name} from ${kname(old)}!`,'war')}}}
+function fireStep(){for(let i=0;i<N;i++){if(bld[i]&&ter(i)<2)destroyBld(i);if(!fire[i])continue;fire[i]--;
+ if(!fire[i]){if(tree[i]){tree[i]=0;terDirty=true}if(bld[i])destroyBld(i)}
+ else if(R()<.14){const x=i%W,y=(i/W)|0,d=pick([[1,0],[-1,0],[0,1],[0,-1]]),j=(y+d[1])*W+x+d[0];if(inb(x+d[0],y+d[1])&&(tree[j]||bld[j])&&!fire[j])fire[j]=30+ri(25)}}}
+function yearStep(){year++;
+ const A=alive();
+ for(const k of A){k.faith+=(50-k.faith)*.02;if(k.focusT>0&&--k.focusT===0)k.focus='balanced';if(k.boost)k.boost--;if(k.famine)k.famine--;
+  const my=cities.filter(c=>!c.dead&&c.k===k.id);
+  if(!my.length){const us=units.filter(u=>u.k===k.id&&u.hp>0);if(!us.length){k.dead=true;log(`${kname(k)} has fallen. Their name passes into legend.`,'war');renderTo();continue}
+   const u=pick(us);const i=(u.y|0)*W+(u.x|0);if(us.length>=2&&walk(i,k.id)){foundCity(k.id,u.x|0,u.y|0);log(`Survivors of ${kname(k)} built a new home.`)}continue}
+  if(my.length<14&&kpop[k.id]>my.length*10&&R()<.3*(k.focus==='expand'?3:1)){const from=pick(my);
+   for(let t=0;t<40;t++){const a=R()*6.283,rr=10+R()*14,x=Math.round(from.x+Math.cos(a)*rr),y=Math.round(from.y+Math.sin(a)*rr);if(!inb(x,y)||!walk(y*W+x,k.id)||ter(y*W+x)!==3)continue;
+    if(cities.some(c=>!c.dead&&Math.hypot(c.x-x,c.y-y)<10))continue;const nc=foundCity(k.id,x,y);let m=0;for(const u of units)if(u.k===k.id&&u.kind==='v'&&m<4&&R()<.3){u.x=x+R()-.5;u.y=y+R()-.5;u.tx=u.x;u.ty=u.y;m++}
+    if(R()<.5)log(`${kname(k)} founded the city of ${nc.name}.`);break}}
+  if(my.length>=4&&k.faith<25&&R()<.15)rebel(k)}
+ for(let a=0;a<A.length;a++)for(let b=a+1;b<A.length;b++){const ka=A[a],kb=A[b];if(ka.dead||kb.dead)continue;const wasWar=atWar(ka.id,kb.id);let r=getRel(ka.id,kb.id);
+  const close=cities.some(c=>!c.dead&&c.k===ka.id&&cities.some(d=>!d.dead&&d.k===kb.id&&Math.hypot(c.x-d.x,c.y-d.y)<38));
+  r+=(R()-.5)*6;if(wasWar)r+=2+R()*2;else if(close)r-=R()*3.2*(RACES[ka.race].agg+RACES[kb.race].agg)/2;else r+=.5;
+  if(ka.race===kb.race)r+=.6;setRel(ka.id,kb.id,r);
+  if(!wasWar&&atWar(ka.id,kb.id))log(`${kname(ka)} and ${kname(kb)} are at war!`,'war');
+  if(wasWar&&r>-15){setRel(ka.id,kb.id,5);log(`${kname(ka)} and ${kname(kb)} made peace.`,'good')}
+  else if(wasWar&&r>-50)setRel(ka.id,kb.id,-50)}
+ for(let t=0;t<120;t++){const i=ri(N);if(ter(i)===3&&!tree[i]&&!bld[i]&&own[i]<0){const j=i+pick([1,-1,W,-W]);if(j>=0&&j<N&&tree[j]){tree[i]=1;terDirty=true}}}
+ for(const e of events)if(+e.every&&year-(e.last||0)>=+e.every){e.last=year;runEvent(e)}
+ if(year%2===0)renderKs()}
+function rebel(k,forced){const my=cities.filter(c=>!c.dead&&c.k===k.id);if(my.length<2)return false;const cap=my[0];
+ my.sort((a,b)=>Math.hypot(b.x-cap.x,b.y-cap.y)-Math.hypot(a.x-cap.x,a.y-cap.y));const take=my.slice(0,Math.max(1,Math.floor(my.length/3)));
+ const nk={id:kings.length,race:k.race,name:gname(k.race),col:COLS[kings.length%12],leader:gname(k.race),title:pick(RACES[k.race].title),faith:55,focus:'balanced',focusT:0,boost:0,famine:0,target:-1,dead:false,born:year};
+ kings.push(nk);kpop[nk.id]=0;khouse[nk.id]=0;kings.forEach(o=>o!==nk&&setRel(nk.id,o.id,10));setRel(nk.id,k.id,-70);
+ for(const c of take){c.k=nk.id;for(const u of units)if(u.k===k.id&&Math.hypot(u.x-c.x,u.y-c.y)<c.r+2)u.k=nk.id}
+ log(`${forced?'A':'Faithless, a'} rebellion tore ${take.map(c=>c.name).join(', ')} away from ${kname(k)}. ${nk.title} ${nk.leader} now rules ${kname(nk)}.`,'war');calcOwn();renderTo();return true}
+
+/* ---------- god powers ---------- */
+function around(x,y,r,fn){for(let yy=Math.floor(y-r);yy<=y+r;yy++)for(let xx=Math.floor(x-r);xx<=x+r;xx++){if(!inb(xx,yy))continue;const d=Math.hypot(xx-x,yy-y);if(d<=r)fn(yy*W+xx,d,xx,yy)}}
+function unitsIn(x,y,r,fn){for(const u of units)if(u.hp>0&&Math.hypot(u.x-x,u.y-y)<=r)fn(u)}
+function anger(x,y,r,v){const s=new Set();around(x,y,r,i=>{if(own[i]>=0)s.add(own[i])});for(const k of s)kings[k].faith=Math.max(0,Math.min(100,kings[k].faith+v))}
+function cityAt(x,y,r){let b=null,bd=r;for(const c of cities)if(!c.dead){const d=Math.hypot(c.x-x,c.y-y);if(d<bd){bd=d;b=c}}return b}
+function apply(x,y,first){const r=brush;
+ switch(tool){
+ case 'inspect':if(first)inspect(x,y);break;
+ case 'raise':case 'lower':{const s=tool==='raise'?.012:-.012;around(x,y,r,(i,d)=>{hgt[i]=Math.max(0,Math.min(1,hgt[i]+s*(1-d/(r+1))))});terDirty=true;break}
+ case 'forest':around(x,y,r,i=>{if(ter(i)===3&&!bld[i]&&R()<.08){tree[i]=1;terDirty=true}});break;
+ case 'rain':around(x,y,r,i=>{fire[i]=0;if(ter(i)===3&&!bld[i]&&R()<.02){tree[i]=1;terDirty=true}});if(R()<.3)fx.push({t:'drop',x:x+(R()*2-1)*r,y:y+(R()*2-1)*r,a:0,m:14});break;
+ case 'fire':around(x,y,Math.max(1,r/2),i=>{if(ter(i)>=2&&R()<.4)fire[i]=40+ri(30)});if(first)anger(x,y,r,-3);break;
+ case 'plague':unitsIn(x,y,r,u=>{u.sick=1});if(first){anger(x,y,r,-6);log('A sickness spreads from the god\'s hand.','god')}break;
+ case 'bless':unitsIn(x,y,r,u=>{u.sick=0;u.hp=Math.max(u.hp,u.kind==='w'?60:30)});if(first){const s=new Set();around(x,y,r+2,i=>own[i]>=0&&s.add(own[i]));for(const k of s){const K=kings[k];K.faith=Math.min(100,K.faith+12);K.boost=Math.max(K.boost,3)}
+  fx.push({t:'ring',x,y,a:0,m:30,c:'#ffd166',r:r+3});if(s.size)log(`Divine light blessed ${[...s].map(k=>kname(kings[k])).join(', ')}.`,'god')}break;
+ case 'bolt':if(first)bolt(x,y);break;
+ case 'meteor':if(first)fx.push({t:'meteor',x,y,a:0,m:36,r:r+2});break;
+ case 'quake':if(first)quake(x,y,r*2+3);break;
+ case 'human':case 'sylvan':case 'grunt':case 'stone':if(first)spawnRace(tool,x|0,y|0);break}}
+function spawnRace(race,x,y){const i=y*W+x;if(!walk(i,-1)&&!(race==='stone'&&ter(i)===4)){hudMsg('They need dry land to stand on.');return}
+ const c=cityAt(x,y,12);if(c&&kings[c.k].race===race){for(let j=0;j<5;j++)spawnUnit(c.k,x+R()*2-1,y+R()*2-1,'v');hudMsg(`5 more ${RACES[race].n} join ${kname(kings[c.k])}.`);return}
+ if(cityAt(x,y,7)){hudMsg('Too close to another city. Try open land.');return}
+ if(alive().length>=12){hudMsg('The world holds at most 12 kingdoms.');return}newKingdom(race,x,y)}
+function bolt(x,y){fx.push({t:'bolt',x,y,a:0,m:12,pts:Array.from({length:7},(_,j)=>[(R()-.5)*3,j])});
+ around(x,y,1.5,i=>{if(tree[i]||bld[i])fire[i]=40});unitsIn(x,y,1.6,u=>u.hp=0);anger(x,y,3,-4)}
+function impact(x,y,r){shake=14;fx.push({t:'ring',x,y,a:0,m:26,c:'#ff8a3d',r:r*1.8});
+ around(x,y,r,(i,d)=>{hgt[i]=Math.max(0,hgt[i]-.22*(1-d/r)**1.5);tree[i]=0;destroyBld(i);fire[i]=0});
+ around(x,y,r*1.6,(i,d)=>{if(d>r*.8&&(tree[i]||bld[i])&&R()<.6)fire[i]=40+ri(30)});
+ unitsIn(x,y,r*1.2,u=>u.hp=0);const c=cityAt(x,y,r);if(c)ruinCity(c,'erased by a meteor');anger(x,y,r*2,-8);terDirty=true;calcOwn()}
+function quake(x,y,r){shake=20;fx.push({t:'ring',x,y,a:0,m:34,c:'#c9a27a',r});
+ around(x,y,r,(i,d)=>{hgt[i]=Math.max(0,Math.min(1,hgt[i]+(R()-.5)*.09*(1-d/r)));if(bld[i]&&R()<.35)destroyBld(i)});
+ unitsIn(x,y,r,u=>u.hp-=R()*25);anger(x,y,r,-5);terDirty=true;const c=cityAt(x,y,r);log(`The earth shook${c?' beneath '+c.name:''}.`,'god')}
+function inspect(x,y){const c=cityAt(x,y,6),i=(y|0)*W+(x|0);let h=`<b>${TNAME[ter(i)]}</b>${tree[i]?', forest':''}${fire[i]?', burning':''}`;
+ if(c){const K=kings[c.k];h+=`<br><b>${esc(c.name)}</b>, a city of ${esc(kname(K))}<br>${c.houses} houses<br>${esc(K.title+' '+K.leader)} rules ${kpop[K.id]} ${RACES[K.race].n}. Faith in you: ${Math.round(K.faith)}%. Focus: ${K.focus}.`;
+  const w=alive().filter(o=>atWar(K.id,o.id));if(w.length)h+=`<br>At war with ${w.map(o=>esc(kname(o))).join(', ')}.`;sel.value=String(K.id)}
+ $('#info').innerHTML=h}
+let hudT=0;function hudMsg(t){$('#hud').textContent=t;hudT=180}
+
+/* ---------- events ---------- */
+let events=[];try{events=JSON.parse(localStorage.getItem('worldseed-events')||'null')}catch(e){}
+if(!Array.isArray(events))events=[{name:'The Red Cough',type:'plague',target:'random',pow:3,every:0,msg:'Healers burned herbs in the streets.'},{name:'Night of Falling Stars',type:'meteors',target:'all',pow:2,every:0,msg:''},{name:'Harvest of Plenty',type:'golden',target:'all',pow:3,every:25,msg:'The granaries overflowed.'}];
+const saveEv=()=>{try{localStorage.setItem('worldseed-events',JSON.stringify(events))}catch(e){}};
+function pickTargets(t){const a=alive();if(!a.length)return[];if(t==='all')return a;if(t==='random')return[pick(a)];const s=[...a].sort((x,y)=>kpop[y.id]-kpop[x.id]);return[t==='strongest'?s[0]:s[s.length-1]]}
+function kSpot(k){const my=cities.filter(c=>!c.dead&&c.k===k.id);if(!my.length)return null;const c=pick(my);return{x:c.x+(R()*2-1)*c.r,y:c.y+(R()*2-1)*c.r}}
+function runEvent(e){const T=pickTargets(e.target),s=+e.pow,names=T.map(kname).join(', ')||'the empty world';let what='';
+ switch(e.type){
+ case 'plague':for(const u of units)if(T.some(k=>k.id===u.k)&&R()<.12*s)u.sick=1;what=`plague falls on ${names}`;break;
+ case 'meteors':{const n=s*2;for(let j=0;j<n;j++){const k=T.length?pick(T):null,p=k&&kSpot(k)||{x:ri(W),y:ri(H)};fx.push({t:'meteor',x:p.x,y:p.y,a:-ri(60),m:36,r:2+ri(s)})}what=`${n} stars fall from the sky`;break}
+ case 'golden':T.forEach(k=>{k.boost+=3*s;k.faith=Math.min(100,k.faith+10)});what=`a golden age begins for ${names}`;break;
+ case 'famine':T.forEach(k=>{k.famine+=2*s;k.faith=Math.max(0,k.faith-8);for(const u of units)if(u.k===k.id&&R()<.05*s)u.hp=0});what=`famine grips ${names}`;break;
+ case 'war':T.forEach(k=>alive().forEach(o=>o!==k&&setRel(k.id,o.id,-85)));what=`${names} declare war on the world`;break;
+ case 'peace':T.forEach(k=>alive().forEach(o=>o!==k&&setRel(k.id,o.id,35)));what=`peace settles over ${names}`;break;
+ case 'wildfire':{let n=s*5;for(let t=0;t<4000&&n>0;t++){const k=T.length?pick(T):null,p=k&&kSpot(k)||{x:ri(W),y:ri(H)},i=(p.y|0)*W+(p.x|0);if(i>=0&&i<N&&(tree[i]||bld[i])){fire[i]=50;n--}}what=`wildfires spread`;break}
+ case 'flood':SEA=Math.min(.62,SEA+.014*s);terDirty=true;what='the seas rise';break;
+ case 'drought':SEA=Math.max(.25,SEA-.014*s);terDirty=true;what='the seas fall back';break;
+ case 'rebellion':T.forEach(k=>rebel(k,true));what=`rebellion stirs in ${names}`;break;
+ case 'bless':T.forEach(k=>{k.faith=Math.min(100,k.faith+20);k.boost+=s});for(const u of units)if(T.some(k=>k.id===u.k)){u.sick=0}what=`the god blesses ${names}`;break;
+ case 'quake':for(let j=0;j<s;j++){const k=T.length?pick(T):null,p=k&&kSpot(k);if(p)quake(p.x,p.y,6+s*2)}what='the earth trembles';break;
+ case 'migration':{const p=landSpot(12);if(p&&alive().length<12){const nk=newKingdom(pick(Object.keys(RACES)),p.x,p.y,true);for(let j=0;j<s*3;j++)spawnUnit(nk.id,p.x+R()*3-1.5,p.y+R()*3-1.5,'v');what=`the ${RACES[nk.race].n} of ${kname(nk)} arrive from beyond the sea`}else what='no land was left for newcomers';break}}
+ log(`${e.name}: ${what}.${e.msg?' '+e.msg:''}`,'god');calcOwn();renderKs()}
+function renderEv(){$('#evList').innerHTML=events.length?events.map((e,j)=>`<li><div><b>${esc(e.name)}</b><small>${esc(EVT[e.type]||e.type)}, strength ${+e.pow}, ${{all:'everyone',random:'random kingdom',strongest:'strongest',weakest:'weakest'}[e.target]||''}${+e.every?`, every ${+e.every} years`:''}</small></div><button data-run="${j}">Trigger</button><button data-del="${j}" aria-label="Delete">×</button></li>`).join(''):'<li><small>No events yet. Write one above.</small></li>'}
+$('#evType').innerHTML=Object.entries(EVT).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('#evPow').oninput=e=>$('#evPowV').textContent=e.target.value;
+$('#evForm').onsubmit=e=>{e.preventDefault();events.unshift({name:$('#evName').value.trim()||'Untitled',type:$('#evType').value,target:$('#evTarget').value,pow:+$('#evPow').value,every:+$('#evEvery').value,msg:$('#evMsg').value.trim(),last:year});saveEv();renderEv();$('#evName').value='';$('#evMsg').value=''};
+$('#evList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.run!=null)runEvent(events[+b.dataset.run]);else{events.splice(+b.dataset.del,1);saveEv();renderEv()}};
+
+/* ---------- talking ---------- */
+const sel=$('#to'),chat=$('#chat');let convo=[],sample=null,busy=false;
+function renderTo(){const v=sel.value;sel.innerHTML='<option value="all">Every kingdom</option>'+alive().map(k=>`<option value="${k.id}">${esc(k.title+' '+k.leader)} of ${esc(kname(k))}</option>`).join('');if([...sel.options].some(o=>o.value===v))sel.value=v;renderChips()}
+function renderChips(){const a=alive(),o=a.length>1?kname(a[1]).split(' ')[0]:'them';$('#chips').innerHTML=['Make peace with everyone',`Declare war on ${o}`,'Build more houses','Grow your population','Explore and settle new lands','Train an army and defend','Do you still believe in me?'].map(t=>`<button type="button">${esc(t)}</button>`).join('')}
+$('#chips').onclick=e=>{const b=e.target.closest('button');if(b){$('#msg').value=b.textContent;$('#say').requestSubmit()}};
+function bubble(who,text,col,me){const d=document.createElement('div');d.className='msg'+(me?' me':'');if(col)d.style.setProperty('--c',col);d.innerHTML=`<b>${esc(who)}</b>${esc(text)}`;chat.append(d);chat.scrollTop=chat.scrollHeight;convo.push(`${who}: ${text}`);if(convo.length>12)convo.shift()}
+function doAct(a){const k=kings[a.k];if(!k||k.dead)return;const o=a.target!=null?kings[a.target]:null;
+ if(a.do==='war'&&o&&!o.dead&&o!==k){const was=atWar(k.id,o.id);setRel(k.id,o.id,-85);k.focus='war';k.focusT=8;pickTarget(k);if(!was)log(`At the god's word, ${kname(k)} declared war on ${kname(o)}!`,'war')}
+ else if(a.do==='peace'){const list=o?[o]:alive();for(const p of list)if(p!==k&&atWar(k.id,p.id)){setRel(k.id,p.id,20);log(`${kname(k)} made peace with ${kname(p)} at the god's word.`,'good')}else if(p!==k)setRel(k.id,p.id,Math.max(getRel(k.id,p.id),25));if(k.focus==='war')k.focus='balanced'}
+ else if(a.do==='focus'&&['grow','build','expand','defend','war','balanced'].includes(a.focus)){k.focus=a.focus;k.focusT=10}
+ else if(a.do==='faith')k.faith=Math.max(0,Math.min(100,k.faith+Math.max(-20,Math.min(20,+a.amount||5))))
+ renderKs()}
+function findNamed(m){return alive().filter(k=>m.includes(k.name.toLowerCase())||new RegExp('\\b'+CNAMES[k.id%12]+'\\b').test(m))}
+function offline(msg,to){const m=msg.toLowerCase(),named=findNamed(m);
+ const has=(...w)=>w.some(x=>m.includes(x));
+ for(const k of to){const V=RACES[k.race].voice,other=named.find(o=>o!==k)||null,who=`${k.title} ${k.leader}`;let act=null,say='';
+  const obey=k.faith>=35||R()<k.faith/45;
+  if(has('war','attack','invade','destroy','conquer','kill','fight')){if(!other)say=`Whom shall we fight? Name a kingdom, like ${kname(alive().find(o=>o!==k)||k)}.`;else{act={do:'war',k:k.id,target:other.id};say=k.race==='grunt'?`We smash ${other.name}! Skulls for sky-boss!`:`Our banners turn toward ${other.name}.`}}
+  else if(has('peace','stop fighting','truce','friend','ally','calm')){act={do:'peace',k:k.id,target:other?.id};say=other?`We offer ${other.name} the open hand.`:'We put away our blades.'}
+  else if(has('grow','children','multiply','popul','family','babies')){act={do:'focus',k:k.id,focus:'grow'};say='Our families will grow many.'}
+  else if(has('build','house','home','construct')){act={do:'focus',k:k.id,focus:'build'};say='Hammers ring in every street.'}
+  else if(has('expand','explore','settle','new city','new land','colon')){act={do:'focus',k:k.id,focus:'expand'};say='Our settlers set out for new lands.'}
+  else if(has('defend','army','protect','guard','soldier','train')){act={do:'focus',k:k.id,focus:'defend'};say='Our warriors stand on the walls.'}
+  else if(has('believe','faith','pray','worship','love me','trust')){act={do:'faith',k:k.id,amount:6};say=k.faith>60?'We sing your name every dawn.':k.faith>35?'We believe, though your storms frighten us.':'Why should we pray to a god who burns our homes?';bubble(who,say,k.col);doAct(act);continue}
+  else if(has('how','status','report','doing')){const w=alive().filter(o=>atWar(k.id,o.id));say=`We are ${kpop[k.id]} souls in ${cities.filter(c=>!c.dead&&c.k===k.id).length} cities.${w.length?' We fight '+w.map(o=>o.name).join(' and ')+'.':' We are at peace.'}`;bubble(who,say,k.col);continue}
+  else{say=pick(['We hear you, but do not understand. Tell us to build, grow, explore, defend, make peace or go to war.','Speak plainer, Great One: war, peace, build, grow, explore or defend?']);bubble(who,say,k.col);continue}
+  if(act&&!obey&&!(act.do==='war'&&k.race==='grunt')){bubble(who,pick(['Our faith in you is thin. We will not.','You smite us, then give orders? No.','The people refuse. Bless us first.']),k.col);continue}
+  if(act&&act.do==='war'&&!other){bubble(who,say,k.col);continue}
+  bubble(who,pick(V)+' '+say,k.col);if(act)doAct(act)}}
+async function viaClaude(msg,to){
+ const state=alive().map(k=>({id:k.id,name:k.name,color:CNAMES[k.id%12],race:RACES[k.race].n,leader:k.title+' '+k.leader,population:kpop[k.id],cities:cities.filter(c=>!c.dead&&c.k===k.id).length,faith:Math.round(k.faith),focus:k.focus,atWarWith:alive().filter(o=>atWar(k.id,o.id)).map(o=>o.id)}));
+ const prompt=`You voice kingdom leaders in Worldseed, a god sandbox game. The player is their god. Year ${year}.
+Kingdoms (JSON): ${JSON.stringify(state)}
+The god is speaking to: ${to.length===1?`only the leader of kingdom id ${to[0].id}`:'all kingdom leaders'}.
+Recent conversation:\n${convo.slice(-8).join('\n')}
+The god now says: ${JSON.stringify(msg)}
+Answer in character as each addressed leader (one reply each, 1 to 3 short vivid sentences). Voices: Humans formal and courtly, Sylvans poetic and nature-loving, Grunts brutish and loud, Stonefolk gruff and proud. A leader whose faith is under 35 may refuse, bargain or complain. Leaders may also talk about their rivals and wars. Choose game actions that follow from what they agree to.
+Actions: {"do":"war","k":id,"target":id} | {"do":"peace","k":id,"target":id or omitted for all} | {"do":"focus","k":id,"focus":"grow"|"build"|"expand"|"defend"|"war"|"balanced"} | {"do":"faith","k":id,"amount":-20..20}.
+Reply with JSON only: {"replies":[{"k":id,"text":"..."}],"actions":[...]}`;
+ let v;try{v=await sample.json(prompt,{modelTier:'quick'})}catch(e){if(e&&e.code==='not_granted'){sample=null;aiNote()}throw e}
+ if(typeof v==='string')v=JSON.parse(v.slice(v.indexOf('{'),v.lastIndexOf('}')+1));
+ const ids=new Set(to.map(k=>k.id));for(const r of v.replies||[]){const k=kings[r.k];if(k&&!k.dead)bubble(`${k.title} ${k.leader}`,String(r.text||'').slice(0,400),k.col)}
+ for(const a of v.actions||[])if(ids.has(a.k)||to.length>1)doAct(a);if(!(v.replies||[]).length)throw new Error('empty')}
+$('#say').onsubmit=async e=>{e.preventDefault();const msg=$('#msg').value.trim();if(!msg||busy)return;$('#msg').value='';
+ const to=sel.value==='all'?alive():[kings[+sel.value]].filter(k=>k&&!k.dead);bubble('You, the god',msg,null,true);if(!to.length){bubble('Silence','No one is left to hear you.','#888');return}
+ if(sample){busy=true;const th=document.createElement('div');th.className='msg';th.textContent='The leaders confer…';chat.append(th);chat.scrollTop=chat.scrollHeight;
+  try{await viaClaude(msg,to)}catch(err){offline(msg,to)}finally{th.remove();busy=false}}else offline(msg,to)};
+function aiNote(){$('#aiNote').textContent=sample?'Leaders think and answer with Claude. They obey if their faith in you is strong.':'Leaders answer from their own scrolls. They obey if their faith in you is strong.'}
+if(window.claude&&claude.use)claude.use('sample').then(s=>{sample=s;aiNote()}).catch(()=>{});
+
+/* ---------- kingdoms panel & stats ---------- */
+const FOC={balanced:'living their lives',grow:'growing families',build:'building',expand:'settling new lands',defend:'defending',war:'at war footing'};
+function renderKs(){const a=kings.filter(k=>!k.dead||year-k.born<1);$('#kl').innerHTML=a.length?alive().sort((x,y)=>kpop[y.id]-kpop[x.id]).map(k=>{const w=alive().filter(o=>atWar(k.id,o.id));const nc=cities.filter(c=>!c.dead&&c.k===k.id).length;
+ return `<div class="k" style="--c:${k.col}"><h4>${esc(kname(k))}</h4><div class="meta">${RACES[k.race].n}, ruled by ${esc(k.title+' '+k.leader)}<br>${kpop[k.id]} people, ${nc} ${nc===1?'city':'cities'}, ${khouse[k.id]} houses, ${FOC[k.focus]}${w.length?`<br>At war with ${w.map(o=>esc(o.name)).join(', ')}`:''}</div><div class="meta">Faith in you ${Math.round(k.faith)}%</div><div class="bar"><span style="width:${Math.round(k.faith)}%"></span></div></div>`}).join(''):'<p class="note">No kingdoms. Pick a tribe from Life in Powers and click on grassland.</p>'}
+function renderStats(){const a=alive();let wars=0;for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)if(atWar(a[i].id,a[j].id))wars++;
+ $('#stats').innerHTML=`<span>Year <b>${year}</b></span><span>Population <b>${units.length}</b></span><span>Kingdoms <b>${a.length}</b></span><span>Cities <b>${cities.filter(c=>!c.dead).length}</b></span><span>Wars <b>${wars}</b></span>`}
+
+/* ---------- rendering ---------- */
+const lerp=(a,b,t)=>a+(b-a)*t;
+const TREE=[0,1,1,0,1,2,1,1,1,1,1,1,0,3,0,0];
+function drawTerrain(){const d=timg.data,ww=W*TS;
+ for(let i=0;i<N;i++){const h=hgt[i],t=ter(i),j=1+(jit[i]-.5)*.08;let c;
+  if(t===0){const q=h/(SEA-.08);c=[lerp(14,30,q),lerp(44,92,q),lerp(92,150,q)]}else if(t===1)c=[46,lerp(110,130,(h-SEA+.08)/.08),176];
+  else if(t===2)c=[226,208,146];else if(t===3){const q=(h-SEA)/(.74-SEA);c=[lerp(110,72,q),lerp(182,138,q),lerp(78,56,q)]}else if(t===4){const q=(h-.74)/.14;c=[lerp(120,150,q),lerp(108,138,q),lerp(98,128,q)]}else c=[238,242,248];
+  const x0=(i%W)*TS,y0=((i/W)|0)*TS,tr=tree[i]&&t>=2&&t<=3;
+  for(let py=0;py<TS;py++)for(let px=0;px<TS;px++){const o=((y0+py)*ww+x0+px)*4;let r=c[0]*j,g=c[1]*j,b=c[2]*j;
+   if(tr){const m=TREE[py*4+px];if(m===1){r=34;g=96;b=46}else if(m===2){r=70;g=140;b=62}else if(m===3){r=90;g=62;b=40}}
+   else if(t===4&&py===0&&px<2){r*=1.15;g*=1.15;b*=1.15}
+   d[o]=r;d[o+1]=g;d[o+2]=b;d[o+3]=255}}
+ tctx.putImageData(timg,0,0)}
+const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+function drawOwn(){const d=oimg.data;for(let i=0;i<N;i++){const k=own[i],o=i*4;if(k<0){d[o+3]=0;continue}const c=hex(kings[k].col),x=i%W,y=(i/W)|0;
+ const edge=(x>0&&own[i-1]!==k)||(x<W-1&&own[i+1]!==k)||(y>0&&own[i-W]!==k)||(y<H-1&&own[i+W]!==k);d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=edge?210:55}
+ octx.putImageData(oimg,0,0)}
+function fit(){const w=cv.width,h=cv.height;view.z=1;view.s=Math.min(w/W,h/H);view.x=(w-W*view.s)/2;view.y=(h-H*view.s)/2}
+function zoomAt(f,sx,sy){const ns=Math.max(Math.min(cv.width/W,cv.height/H)*.8,Math.min(view.s*f,60));const tx=(sx-view.x)/view.s,ty=(sy-view.y)/view.s;view.s=ns;view.x=sx-tx*ns;view.y=sy-ty*ns}
+function draw(now){const w=cv.width,h=cv.height,s=view.s;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#0e2a4d';ctx.fillRect(0,0,w,h);
+ if(terDirty&&now-lastTer>90){drawTerrain();terDirty=false;lastTer=now}if(ownDirty){drawOwn();ownDirty=false}
+ const sx=shake?(R()-.5)*shake:0,sy=shake?(R()-.5)*shake:0;if(shake)shake=Math.max(0,shake-.6);
+ ctx.setTransform(1,0,0,1,view.x+sx,view.y+sy);ctx.imageSmoothingEnabled=false;ctx.drawImage(tcv,0,0,W*s,H*s);ctx.drawImage(ocv,0,0,W*s,H*s);
+ const fl=(now/90|0)%2;
+ for(let i=0;i<N;i++){const b=bld[i],f=fire[i];if(!b&&!f)continue;const x=(i%W)*s,y=((i/W)|0)*s;
+  if(b){const c=cities[b-1];ctx.fillStyle='#3b2a20';ctx.fillRect(x+s*.15,y+s*.35,s*.7,s*.55);ctx.fillStyle=kings[c.k].col;ctx.fillRect(x+s*.1,y+s*.1,s*.8,s*.35)}
+  if(f){ctx.fillStyle=(fl^(i&1))?'#ffb020':'#ff4a1c';ctx.fillRect(x+s*.15,y+s*.1,s*.7,s*.8);ctx.fillStyle='#ffe98a';ctx.fillRect(x+s*.35,y+s*.4,s*.3,s*.4)}}
+ ctx.font=`600 ${Math.max(11,Math.min(15,s*2.4))}px Rubik,sans-serif`;ctx.textAlign='center';
+ for(const c of cities){if(c.dead)continue;const x=c.x*s,y=c.y*s,K=kings[c.k],q=Math.max(s*1.6,5);
+  ctx.fillStyle='#2a1d16';ctx.fillRect(x-q/2,y-q/2,q,q);ctx.fillStyle='#d8cbb5';ctx.fillRect(x-q/2+1,y-q/2+1,q-2,q*.45);ctx.fillStyle=K.col;ctx.fillRect(x-q/2+1,y,q-2,q/2-1);
+  ctx.fillStyle='#2a1d16';ctx.fillRect(x-1,y-q*1.3,Math.max(1,s*.2),q*.8);ctx.fillStyle=K.col;ctx.fillRect(x,y-q*1.3,q*.6,q*.35);
+  if(s>=4.5){ctx.fillStyle='#000a';ctx.fillText(c.name,x+1,y+q+12);ctx.fillStyle='#fff';ctx.fillText(c.name,x,y+q+11)}}
+ const us=Math.max(2,s*.55);for(const u of units){const x=u.x*s-us/2,y=u.y*s-us/2;ctx.fillStyle=u.kind==='w'?'#111':'#2228';ctx.fillRect(x-1,y-1,us+2,us+2);ctx.fillStyle=u.sick?'#a6e22e':kings[u.k].col;ctx.fillRect(x,y,us,us)}
+ fx=fx.filter(e=>{e.a++;const x=e.x*s,y=e.y*s,p=Math.max(0,e.a)/e.m;
+  if(e.t==='meteor'){if(e.a<0)return true;const k=1-p;ctx.strokeStyle='#ffcf6a';ctx.lineWidth=Math.max(2,s*.6);ctx.beginPath();ctx.moveTo(x+k*w*.4,y-k*h*.6);ctx.lineTo(x+k*w*.4+30*k+10,y-k*h*.6-50*k-15);ctx.stroke();ctx.fillStyle='#fff3c4';ctx.beginPath();ctx.arc(x+k*w*.4,y-k*h*.6,Math.max(3,s*.9),0,7);ctx.fill();if(e.a>=e.m)impact(e.x,e.y,e.r)}
+  else if(e.t==='ring'){ctx.strokeStyle=e.c;ctx.globalAlpha=1-p;ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,e.r*s*p+2,0,7);ctx.stroke();ctx.globalAlpha=1}
+  else if(e.t==='bolt'){ctx.strokeStyle='#fffbd0';ctx.globalAlpha=1-p;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);e.pts.forEach(([dx,j])=>ctx.lineTo(x+dx*s*2,y-j*h/7));ctx.stroke();ctx.fillStyle='#ffffff';ctx.globalAlpha=(1-p)*.25;ctx.fillRect(-view.x,-view.y,w,h);ctx.globalAlpha=1}
+  else if(e.t==='drop'){ctx.fillStyle='#bfe6ff';ctx.fillRect(x,y-20+p*20,Math.max(1,s*.2),s)}
+  return e.a<e.m});
+ if(hover&&tool!=='pan'&&tool!=='inspect'){ctx.strokeStyle='#ffffffaa';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc((hover.x)*s,(hover.y)*s,(['meteor'].includes(tool)?brush+2:tool==='quake'?brush*2+3:tool==='bolt'?1.6:brush)*s,0,7);ctx.stroke()}}
+
+let frame=0;
+function loop(now){frame++;
+ if(down&&hover&&CONT[tool]&&frame%2===0)apply(hover.x,hover.y,false);
+ for(let j=0;j<speed;j++)step();
+ draw(now);if(frame%15===0)renderStats();if(frame%90===0&&$('#p-kingdoms').classList.contains('on'))renderKs();
+ if(hudT&&--hudT===0)$('#hud').textContent=hover?hoverText():'';
+ requestAnimationFrame(loop)}
+function hoverText(){const i=(hover.y|0)*W+(hover.x|0);if(i<0||i>=N)return'';const k=own[i];return `${TNAME[ter(i)]}${tree[i]?', forest':''}${k>=0?' · '+kname(kings[k])+' lands':''}`}
+
+/* ---------- input ---------- */
+const dpr=()=>Math.min(2,window.devicePixelRatio||1);
+const ro=new ResizeObserver(()=>{const r=stage.getBoundingClientRect(),first=!cv.width;cv.width=Math.round(r.width*dpr());cv.height=Math.round(r.height*dpr());fit()});ro.observe(stage);
+const toTile=e=>{const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*dpr(),py=(e.clientY-r.top)*dpr();return{px,py,x:(px-view.x)/view.s,y:(py-view.y)/view.s}};
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const p=toTile(e);hover=p;
+ if(e.button===2||e.button===1||tool==='pan'){panning={x:p.px,y:p.py};return}if(e.button!==0)return;down=true;if(inb(p.x|0,p.y|0))apply(p.x,p.y,true)});
+cv.addEventListener('pointermove',e=>{const p=toTile(e);hover=p;if(panning){view.x+=p.px-panning.x;view.y+=p.py-panning.y;panning={x:p.px,y:p.py}}if(!hudT)$('#hud').textContent=hoverText()});
+const up=()=>{down=false;panning=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',()=>{hover=null});
+cv.addEventListener('wheel',e=>{e.preventDefault();const p=toTile(e);zoomAt(e.deltaY<0?1.15:1/1.15,p.px,p.py)},{passive:false});
+$('#zin').onclick=()=>zoomAt(1.3,cv.width/2,cv.height/2);$('#zout').onclick=()=>zoomAt(1/1.3,cv.width/2,cv.height/2);$('#zfit').onclick=fit;
+$('#toolGroups').innerHTML=TOOLS.map(([g,ts])=>`<h3>${g}</h3><div class="tools">${ts.map(([id,n,c])=>`<button data-t="${id}" style="--c:${c}" class="${id===tool?'on':''}"><i></i>${n}</button>`).join('')}</div>`).join('');
+$('#toolGroups').onclick=e=>{const b=e.target.closest('button');if(!b)return;tool=b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b));
+ const tips={inspect:'Click a city to learn about it.',pan:'Drag to move the map.',raise:'Hold to lift land from the sea.',lower:'Hold to sink land into water.',forest:'Hold to plant trees.',rain:'Hold to put out fires and green the land.',human:'Click grassland to place Humans.',sylvan:'Click grassland to place Sylvans.',grunt:'Click grassland to place Grunts. They love war.',stone:'Click land or mountains to place Stonefolk.',fire:'Hold to set the world on fire.',bolt:'Click to strike with lightning.',meteor:'Click to call down a meteor.',plague:'Brush over people to sicken them.',quake:'Click to shake the earth.',bless:'Click to heal people and raise their faith.'};hudMsg(tips[tool])};
+$('#brush').oninput=e=>{brush=+e.target.value;$('#brushV').textContent=brush};
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.p));if(b.dataset.p==='kingdoms')renderKs();if(b.dataset.p==='talk')renderTo()};
+$('#speed').onclick=e=>{const b=e.target.closest('button[data-s]');if(!b)return;speed=+b.dataset.s;document.querySelectorAll('#speed [data-s]').forEach(x=>x.classList.toggle('on',x===b))};
+let confirmNew=0;$('#newWorld').onclick=e=>{if(Date.now()-confirmNew>3000){confirmNew=Date.now();e.target.textContent='Click again to confirm';setTimeout(()=>e.target.textContent='New world',3000);return}confirmNew=0;e.target.textContent='New world';genWorld()};
+
+cv.width=Math.round(stage.clientWidth*dpr())||800;cv.height=Math.round(stage.clientHeight*dpr())||500;
+genWorld();renderEv();aiNote();
+bubble('The heavens','Speak, and your people will listen. Try "Build more houses" or "Declare war on blue".','#ffd166');
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
