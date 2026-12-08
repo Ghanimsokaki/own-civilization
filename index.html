@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Worldseed: god sandbox</title>
-<meta name="claude:search" content="Worldseed is a god sandbox game where you shape a pixel world, spawn tribes of humans, sylvans, grunts and stonefolk, and watch kingdoms grow, build cities, sail ships to new islands and go to war. You can raise land, rain, set fires, drop meteors and spread plague, write your own custom world events, and talk to kingdom leaders to tell them what to do. It looks like a colourful pixel-art island map in a dark game frame, similar to god games and civilization sandboxes.">
+<meta name="claude:search" content="Worldseed is a god sandbox game where you shape a pixel world, spawn tribes of humans, sylvans, grunts and stonefolk, and watch kingdoms grow, build cities, sail ships to new islands and go to war. You can raise land, rain, set fires, drop meteors and spread plague, write your own custom world events, and talk to kingdom leaders to tell them what to do. Worlds can be saved and loaded later. It looks like a colourful pixel-art island map in a dark game frame, similar to god games and civilization sandboxes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;500;700&display=swap">
 <style>
@@ -75,6 +75,10 @@ input[type=range]{accent-color:var(--acc);padding:0;border:0;background:none}
 .k .meta{color:var(--mut);font-size:13px}
 .bar{height:6px;background:#2a2540;border-radius:3px;margin-top:5px;overflow:hidden}
 .bar span{display:block;height:100%;background:var(--acc2)}
+.modal{position:fixed;inset:0;background:#07060dcc;display:none;place-items:center;z-index:10;padding:16px}.modal.on{display:grid}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(540px,100%);max-height:86vh;overflow:auto;display:grid;gap:10px}
+.mhead{display:flex;justify-content:space-between;align-items:center}.mhead h2{font-size:24px;color:var(--acc2)}.mhead button{width:44px;padding:0}
+#mStatus.err{color:#ff9a85}
 .chron{margin:0 max(2vw,12px) 24px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .chron h2{font-size:20px;color:var(--acc2);margin-bottom:8px}
 #log{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;font-size:14px;display:grid;gap:3px}
@@ -91,7 +95,7 @@ input[type=range]{accent-color:var(--acc);padding:0;border:0;background:none}
   <div class="stats" id="stats"></div>
   <div class="speed" id="speed">
     <button data-s="0">Pause</button><button data-s="1" class="on">1×</button><button data-s="2">2×</button><button data-s="4">4×</button>
-    <button id="newWorld">New world</button>
+    <button id="worldsBtn">Save / Load</button><button id="newWorld">New world</button>
   </div>
 </header>
 <main class="wrap">
@@ -139,6 +143,13 @@ input[type=range]{accent-color:var(--acc);padding:0;border:0;background:none}
     <div class="pane" id="p-kingdoms"><div class="kl" id="kl"></div></div>
   </aside>
 </main>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="card">
+  <div class="mhead"><h2 id="mTitle">Your worlds</h2><button id="mClose" aria-label="Close">×</button></div>
+  <p class="note" id="mWhere">Checking storage…</p>
+  <form class="say" id="saveForm"><input id="saveName" maxlength="40" placeholder="Name this world" aria-label="World name"><button class="primary">Save world</button></form>
+  <p class="note" id="mStatus" aria-live="polite"></p>
+  <ul class="evs" id="saves"></ul>
+</div></div>
 <section class="chron"><h2>Chronicle</h2><ol id="log"></ol></section>
 <script>
 {
@@ -187,7 +198,7 @@ const gname=r=>pick(RACES[r].pre)+pick(RACES[r].suf);
 function genWorld(){
  const seed=1+ri(2e9),n=noise(seed),n2=noise(seed+99);
  SEA=.42;hgt=new Float32Array(N);tree=new Uint8Array(N);fire=new Uint8Array(N);bld=new Int16Array(N);own=new Int16Array(N).fill(-1);jit=new Float32Array(N);
- cities=[];kings=[];units=[];fx=[];boats=[];land=new Int32Array(N);year=0;tick=0;rel=new Map();kpop=[];khouse=[];
+ worldId=rid();worldName='';cities=[];kings=[];units=[];fx=[];boats=[];land=new Int32Array(N);year=0;tick=0;rel=new Map();kpop=[];khouse=[];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=0,a=1,f=1/36,t=0;for(let o=0;o<5;o++){v+=n(x*f+o*17,y*f)*a;t+=a;a*=.5;f*=2}v=(v/t-.5)*1.9+.5;
   const dx=(x/W-.5)*2,dy=(y/H-.5)*2,d=dx*dx*.85+dy*dy;const i=y*W+x;hgt[i]=Math.max(0,Math.min(1,v-.42*d+.1));jit[i]=R()}
  for(let i=0;i<N;i++){const x=i%W,y=(i/W)|0;if(ter(i)===3&&n2(x/9,y/9)>.52&&R()<.85)tree[i]=1}
@@ -525,6 +536,54 @@ $('#brush').oninput=e=>{brush=+e.target.value;$('#brushV').textContent=brush};
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.p));if(b.dataset.p==='kingdoms')renderKs();if(b.dataset.p==='talk')renderTo()};
 $('#speed').onclick=e=>{const b=e.target.closest('button[data-s]');if(!b)return;speed=+b.dataset.s;document.querySelectorAll('#speed [data-s]').forEach(x=>x.classList.toggle('on',x===b))};
 let confirmNew=0;$('#newWorld').onclick=e=>{if(Date.now()-confirmNew>3000){confirmNew=Date.now();e.target.textContent='Click again to confirm';setTimeout(()=>e.target.textContent='New world',3000);return}confirmNew=0;e.target.textContent='New world';genWorld()};
+
+/* ---------- saving worlds: Vercel Blob when deployed on Vercel, this browser otherwise ---------- */
+function rid(){return Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('')}
+var worldId='',worldName='';
+const b64=a=>{const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(t)};
+const unb64=(t,T,n)=>{const bin=atob(t),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const a=new T(u.buffer);if(a.length!==n)throw new Error('bad size');return a};
+function snapshot(){const idx=new Map(units.map((u,i)=>[u,i]));
+ return{v:1,year,tick,SEA,hgt:b64(hgt),tree:b64(tree),fire:b64(fire),bld:b64(bld),jit:b64(jit),cities:cities.map(c=>({...c})),kings:kings.map(k=>({...k})),rel:[...rel],
+  units:units.map(u=>[+u.x.toFixed(2),+u.y.toFixed(2),u.k,u.kind,Math.round(u.hp),u.age,Math.round(u.life),u.sick,u.ab?1:0]),
+  boats:boats.filter(b=>!b.done).map(b=>({k:b.k,kind:b.kind,x:b.x,y:b.y,path:b.path,pi:b.pi,landing:b.landing,site:b.site,crew:b.crew.map(u=>idx.get(u)).filter(i=>i!=null)})),
+  events,log:[...document.querySelectorAll('#log li')].slice(0,80).map(li=>[li.className,li.firstChild.textContent,li.lastChild.textContent])}}
+function restore(d,id,name){if(!d||d.v!==1)throw new Error('Not a Worldseed save');const num=(v,a,b)=>Math.max(a,Math.min(b,Number(v)||0));
+ const H2=unb64(d.hgt,Float32Array,N),T2=unb64(d.tree,Uint8Array,N),F2=unb64(d.fire,Uint8Array,N),B2=unb64(d.bld,Int16Array,N),J2=unb64(d.jit,Float32Array,N);
+ const K2=(d.kings||[]).slice(0,64).map((k,i)=>({id:i,race:RACES[k.race]?k.race:'human',name:String(k.name).slice(0,30),col:/^#[0-9a-f]{6}$/i.test(k.col)?k.col:COLS[i%12],leader:String(k.leader).slice(0,30),title:String(k.title).slice(0,20),
+  faith:num(k.faith,0,100),focus:FOC[k.focus]?k.focus:'balanced',focusT:num(k.focusT,0,99),boost:num(k.boost,0,999),famine:num(k.famine,0,999),target:-1,dead:!!k.dead,born:num(k.born,0,1e7)}));
+ const C2=(d.cities||[]).slice(0,2000).map((c,i)=>({x:num(c.x,0,W-1)|0,y:num(c.y,0,H-1)|0,k:num(c.k,0,K2.length-1)|0,name:String(c.name).slice(0,30),houses:num(c.houses,0,9999)|0,r:4,dead:!!c.dead,id:i}));
+ for(let i=0;i<N;i++)if(B2[i]<0||B2[i]>C2.length)B2[i]=0;
+ const U2=(d.units||[]).slice(0,3000).map(a=>({x:num(a[0],0,W-.01),y:num(a[1],0,H-.01),k:num(a[2],0,K2.length-1)|0,kind:a[3]==='w'?'w':'v',hp:num(a[4],1,100),age:num(a[5],0,1e9),life:num(a[6],1,1e9),sick:num(a[7],0,1e4),ab:a[8]?1:0,cd:0})).map(u=>(u.tx=u.x,u.ty=u.y,u));
+ const B3=(d.boats||[]).slice(0,200).map(b=>({k:num(b.k,0,K2.length-1)|0,kind:b.kind==='war'?'war':'settle',x:num(b.x,0,W),y:num(b.y,0,H),path:(b.path||[]).map(j=>num(j,0,N-1)|0),pi:num(b.pi,0,1e6)|0,landing:num(b.landing,0,N-1)|0,site:{x:num(b.site?.x,0,W-1),y:num(b.site?.y,0,H-1)},crew:(b.crew||[]).map(i=>U2[i]).filter(Boolean),ang:0,trail:[]}));
+ for(const u of U2)if(u.ab&&!B3.some(b=>b.crew.includes(u)))u.ab=0;
+ hgt=H2;tree=T2;fire=F2;bld=B2;jit=J2;kings=K2;cities=C2;units=U2;boats=B3;fx=[];SEA=num(d.SEA,.2,.7);year=num(d.year,0,1e7)|0;tick=num(d.tick,0,1e12)|0;
+ rel=new Map((d.rel||[]).filter(e=>Array.isArray(e)).map(([a,v])=>[Number(a)|0,num(v,-100,100)]));kpop=kings.map(()=>0);khouse=kings.map(()=>0);own=new Int16Array(N).fill(-1);land=new Int32Array(N);
+ if(Array.isArray(d.events)){events=d.events.filter(e=>e&&EVT[e.type]).slice(0,100).map(e=>({name:String(e.name).slice(0,40),type:e.type,target:['all','random','strongest','weakest'].includes(e.target)?e.target:'all',pow:num(e.pow,1,5)|0,every:num(e.every,0,1000)|0,msg:String(e.msg||'').slice(0,120),last:num(e.last,0,1e7)|0}));saveEv();renderEv()}
+ const L=$('#log');L.innerHTML='';for(const [c,y,t] of (d.log||[]).slice(0,120)){const li=document.createElement('li');if(['war','god','good'].includes(c))li.className=c;const b=document.createElement('b');b.textContent=String(y).slice(0,20);li.append(b,String(t).slice(0,400));L.append(li)}
+ worldId=id;worldName=name;calcOwn();terDirty=true;fit();renderKs();renderTo();renderStats();log(`The world "${name}" was restored.`,'god')}
+
+const API='/api/worlds';let cloud=null,cloudErr='';
+async function api(path,opt){const r=await fetch(API+path,opt);let j=null;const t=await r.text();try{j=JSON.parse(t)}catch(e){}if(!r.ok)throw new Error(j&&j.error||`Storage answered ${r.status}`);return j}
+const LKEY='worldseed-saves';
+const local={list(){try{return JSON.parse(localStorage.getItem(LKEY)||'[]')}catch(e){return[]}},
+ save(id,name,data){const l=local.list().filter(w=>w.id!==id);try{localStorage.setItem('worldseed-save-'+id,JSON.stringify(data))}catch(e){throw new Error('This browser has no room left for saves. Delete an old world.')}l.unshift({id,name,year:data.year,savedAt:new Date().toISOString()});localStorage.setItem(LKEY,JSON.stringify(l))},
+ load(id){const t=localStorage.getItem('worldseed-save-'+id);if(!t)throw new Error('Save not found');return JSON.parse(t)},
+ del(id){localStorage.removeItem('worldseed-save-'+id);localStorage.setItem(LKEY,JSON.stringify(local.list().filter(w=>w.id!==id)))}};
+async function listSaves(){if(cloud!==false){try{const j=await api('');if(j&&j.storage==='vercel-blob'){cloud=true;return j.worlds}}catch(e){if(cloud===true)throw e;if(/Blob/.test(e.message))cloudErr=e.message}cloud=false}return local.list()}
+function status(t,err){const m=$('#mStatus');m.textContent=t;m.classList.toggle('err',!!err)}
+async function showSaves(){$('#saves').innerHTML='<li><small>Loading…</small></li>';
+ try{const ws=await listSaves();$('#mWhere').textContent=cloud?'Worlds are saved in Vercel Blob storage, so they are there on every device that opens this site.':cloudErr?`Vercel storage is not ready (${cloudErr}), so worlds are saved in this browser for now.`:'Worlds are saved in this browser only. Deploy the game on Vercel with a Blob store to keep them in the cloud.';
+  $('#saves').innerHTML=ws.length?ws.map(w=>`<li><div><b>${esc(w.name)}</b><small>Year ${Number(w.year)|0}, saved ${esc(new Date(w.savedAt).toLocaleString())}${w.id===worldId?', this world':''}</small></div><button data-load="${esc(w.id)}" data-n="${esc(w.name)}">Load</button><button data-rm="${esc(w.id)}" aria-label="Delete ${esc(w.name)}">×</button></li>`).join(''):'<li><small>No saved worlds yet.</small></li>'}
+ catch(e){$('#saves').innerHTML='';status(e.message,true)}}
+$('#worldsBtn').onclick=()=>{$('#modal').classList.add('on');$('#saveName').value=worldName||(kings[0]?`The age of ${kings[0].name}`:'My world');status('');showSaves();$('#saveName').focus()};
+const closeM=()=>$('#modal').classList.remove('on');$('#mClose').onclick=closeM;$('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+$('#saveForm').onsubmit=async e=>{e.preventDefault();const name=$('#saveName').value.trim().slice(0,40)||'My world',btn=e.submitter||$('#saveForm button');btn.disabled=true;status('Saving…');
+ try{const data=snapshot();if(cloud===null)await listSaves();if(cloud)await api('',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:worldId,name,data})});else local.save(worldId,name,data);
+  worldName=name;status(`Saved "${name}" at year ${year}${cloud?' to Vercel Blob':' in this browser'}.`);log(`The world was saved as "${name}".`,'god');showSaves()}catch(err){status(err.message,true)}finally{btn.disabled=false}};
+$('#saves').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.load){status('Loading…');try{const d=cloud?await api('/'+encodeURIComponent(b.dataset.load)):local.load(b.dataset.load);restore(d,b.dataset.load,b.dataset.n);status('');closeM()}catch(err){status('Could not load that world: '+err.message,true)}}
+ else if(b.dataset.rm){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Delete?';setTimeout(()=>{b.dataset.sure='';b.textContent='×'},3000);return}
+  try{if(cloud)await api('/'+encodeURIComponent(b.dataset.rm),{method:'DELETE'});else local.del(b.dataset.rm);status('Deleted.');showSaves()}catch(err){status(err.message,true)}}};
 
 cv.width=Math.round(stage.clientWidth*dpr())||800;cv.height=Math.round(stage.clientHeight*dpr())||500;
 genWorld();renderEv();aiNote();

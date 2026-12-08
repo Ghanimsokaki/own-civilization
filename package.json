@@ -1,0 +1,10 @@
+{
+  "name": "worldseed",
+  "private": true,
+  "type": "module",
+  "description": "Worldseed, a god sandbox game. Worlds are saved to Vercel Blob storage.",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@vercel/blob": "2.9.0"
+  }
+}
