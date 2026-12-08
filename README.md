@@ -7,6 +7,9 @@ Open `index.html` in a browser to play. Worlds saved there stay in that browser.
 
 ## Saving worlds to Vercel Blob storage
 
+The Vercel project `civilowni` already has a public Blob store, `worldseed-worlds`,
+connected to it. The steps below are for setting it up again in another project.
+
 When the game runs on Vercel, the **Save / Load** button stores worlds in
 [Vercel Blob](https://vercel.com/docs/vercel-blob), so they are there on every
 device that opens the site.
