@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Worldseed: god sandbox</title>
-<meta name="claude:search" content="Worldseed is a god sandbox game where you shape a pixel world, spawn tribes of humans, sylvans, grunts and stonefolk, and watch kingdoms grow, build cities, sail ships to new islands and go to war. You can raise land, rain, set fires, drop meteors and spread plague, write your own custom world events, and talk to kingdom leaders to tell them what to do. Worlds can be saved and loaded later. It looks like a colourful pixel-art island map in a dark game frame, similar to god games and civilization sandboxes.">
+<meta name="claude:search" content="Worldseed is a god sandbox game where you shape a pixel world, spawn tribes of humans, sylvans, grunts and stonefolk, and watch kingdoms grow, build cities, sail ships to new islands and go to war. You can raise land, rain, set fires, drop meteors and spread plague, write your own custom world events, and talk to kingdom leaders to tell them what to do. Worlds can be saved and loaded later. Place Monoliths so kingdoms can hear you, raise your own islands, unleash dragons, krakens and behemoths, and watch fleets of trade, fishing and war ships. It looks like a colourful pixel-art island map in a dark game frame, similar to god games and civilization sandboxes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;500;700&display=swap">
 <style>
@@ -28,6 +28,7 @@ input,select{background:#151223;border:1px solid var(--line);border-radius:8px;m
 .stats{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mut);font-size:14px}
 .stats b{color:var(--ink);font-variant-numeric:tabular-nums;font-size:16px}
 .speed{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.newmenu{display:contents}.newmenu[hidden]{display:none}.newmenu button{border-color:var(--acc2)}
 .speed button.on{background:var(--acc);border-color:var(--acc);color:#1a0d08;font-weight:700}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;padding:14px max(2vw,12px)}
 .stage{position:relative;height:clamp(340px,70vh,820px);background:var(--sea);border:2px solid var(--line);border-radius:14px;overflow:hidden;touch-action:none}
@@ -95,7 +96,7 @@ input[type=range]{accent-color:var(--acc);padding:0;border:0;background:none}
   <div class="stats" id="stats"></div>
   <div class="speed" id="speed">
     <button data-s="0">Pause</button><button data-s="1" class="on">1×</button><button data-s="2">2×</button><button data-s="4">4×</button>
-    <button id="worldsBtn">Save / Load</button><button id="newWorld">New world</button>
+    <button id="worldsBtn">Save / Load</button><button id="newWorld" aria-expanded="false">New world</button><span class="newmenu" id="newMenu" hidden><button data-w="random">Random world</button><button data-w="ocean">Empty ocean</button></span>
   </div>
 </header>
 <main class="wrap">
@@ -165,12 +166,13 @@ const RACES={
  stone:{n:'Stonefolk',pre:['Dur','Bar','Khaz','Gim','Thor','Bor','Mor','Dain','Bal','Rur'],suf:['heim','grim','dun','rak','hold','bek','mund','dek'],title:['Thane','Thane'],grow:.7,agg:.9,str:1.45,mount:true,c:'#c9b8a6',voice:['Aye, by stone and hammer.','Carved and done, Great One.','The mountain hears you.']}
 };
 const TOOLS=[
- ['World',[['inspect','Inspect','#ffffff'],['pan','Move map','#8a84a3'],['raise','Raise land','#8fbf5a'],['lower','Sink land','#2a6fb0'],['forest','Grow forest','#2f7d3a'],['rain','Rain','#7fc8ff']]],
- ['Life',[['human','Humans','#e8c9a0'],['sylvan','Sylvans','#9fe3a8'],['grunt','Grunts','#b5d16a'],['stone','Stonefolk','#c9b8a6']]],
- ['Wrath',[['fire','Fire','#ff7a2a'],['bolt','Lightning','#fff27a'],['meteor','Meteor','#ff4a3d'],['plague','Plague','#9acd32'],['quake','Earthquake','#a0785a']]],
- ['Grace',[['bless','Blessing','#ffd166']]]];
+ ['World',[['inspect','Inspect','#ffffff'],['pan','Move map','#8a84a3'],['island','Make island','#e2cf8f'],['raise','Raise land','#8fbf5a'],['lower','Sink land','#2a6fb0'],['forest','Grow forest','#2f7d3a'],['rain','Rain','#7fc8ff']]],
+ ['Life',[['human','Humans','#e8c9a0'],['sylvan','Sylvans','#9fe3a8'],['grunt','Grunts','#b5d16a'],['stone','Stonefolk','#c9b8a6'],['monolith','Monolith','#7cf3ff']]],
+ ['Beasts',[['dragon','Dragon','#d23a2a'],['kraken','Kraken','#8e44b8'],['behemoth','Behemoth','#8a6446']]],
+ ['Wrath',[['fire','Fire','#ff7a2a'],['bolt','Lightning','#fff27a'],['meteor','Meteor','#ff4a3d'],['plague','Plague','#9acd32'],['quake','Earthquake','#a0785a'],['volcano','Volcano','#ff5a1f'],['tornado','Tornado','#b9c2cc'],['madness','Madness','#ff3d6e']]],
+ ['Grace',[['bless','Blessing','#ffd166'],['harmony','Harmony','#9fe3a8'],['golden','Golden age','#f2c14e']]]];
 const CONT={raise:1,lower:1,forest:1,rain:1,fire:1,plague:1,bless:1};
-const EVT={plague:'Plague',meteors:'Meteor shower',golden:'Golden age',famine:'Famine',war:'Great war',peace:'Era of peace',wildfire:'Wildfire',flood:'Great flood',drought:'Drought (seas fall)',rebellion:'Rebellion',bless:'Divine blessing',quake:'Earthquakes',migration:'A new tribe arrives'};
+const EVT={plague:'Plague',meteors:'Meteor shower',golden:'Golden age',famine:'Famine',war:'Great war',peace:'Era of peace',wildfire:'Wildfire',flood:'Great flood',drought:'Drought (seas fall)',rebellion:'Rebellion',bless:'Divine blessing',quake:'Earthquakes',migration:'A new tribe arrives',beast:'A monster appears',volcano:'Volcano erupts',tornado:'Tornadoes'};
 
 let SEA,hgt,tree,fire,bld,own,jit,cities,kings,units,fx,year,tick,speed=1,terDirty,ownDirty,shake=0,rel,kpop,khouse,boats=[],land;
 let tool='inspect',brush=3,hover=null,down=false,panning=null,lastTer=0;
@@ -195,15 +197,18 @@ const setRel=(a,b,v)=>rel.set(rk(a,b),Math.max(-100,Math.min(100,v)));
 const atWar=(a,b)=>a!==b&&getRel(a,b)<=-50;
 const gname=r=>pick(RACES[r].pre)+pick(RACES[r].suf);
 
-function genWorld(){
+function genWorld(mode){
  const seed=1+ri(2e9),n=noise(seed),n2=noise(seed+99);
  SEA=.42;hgt=new Float32Array(N);tree=new Uint8Array(N);fire=new Uint8Array(N);bld=new Int16Array(N);own=new Int16Array(N).fill(-1);jit=new Float32Array(N);
- worldId=rid();worldName='';cities=[];kings=[];units=[];fx=[];boats=[];land=new Int32Array(N);year=0;tick=0;rel=new Map();kpop=[];khouse=[];
+ worldId=rid();worldName='';monos=[];beasts=[];storms=[];volcs=[];kBeast.clear();cities=[];kings=[];units=[];fx=[];boats=[];land=new Int32Array(N);year=0;tick=0;rel=new Map();kpop=[];khouse=[];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=0,a=1,f=1/36,t=0;for(let o=0;o<5;o++){v+=n(x*f+o*17,y*f)*a;t+=a;a*=.5;f*=2}v=(v/t-.5)*1.9+.5;
-  const dx=(x/W-.5)*2,dy=(y/H-.5)*2,d=dx*dx*.85+dy*dy;const i=y*W+x;hgt[i]=Math.max(0,Math.min(1,v-.42*d+.1));jit[i]=R()}
- for(let i=0;i<N;i++){const x=i%W,y=(i/W)|0;if(ter(i)===3&&n2(x/9,y/9)>.52&&R()<.85)tree[i]=1}
- $('#log').innerHTML='';log('A new world rises from the sea.','god');
- const races=Object.keys(RACES).sort(()=>R()-.5);for(let j=0;j<3;j++){const s=landSpot(30);if(s)newKingdom(races[j],s.x,s.y)}
+  const dx=(x/W-.5)*2,dy=(y/H-.5)*2,d=dx*dx*.85+dy*dy;const i=y*W+x;hgt[i]=mode==='ocean'?Math.max(.05,Math.min(SEA-.03,.16+v*.18)):Math.max(0,Math.min(1,v-.42*d+.1));jit[i]=R()}
+ $('#log').innerHTML='';
+ if(mode==='ocean'){log('An endless ocean waits. Raise islands with Make island, then place your people and a Monolith.','god')}
+ else{for(let i=0;i<N;i++){const x=i%W,y=(i/W)|0;if(ter(i)===3&&n2(x/9,y/9)>.52&&R()<.85)tree[i]=1}
+  log('A new world rises from the sea.','god');
+  const races=Object.keys(RACES).sort(()=>R()-.5);for(let j=0;j<3;j++){const s=landSpot(30);if(s)newKingdom(races[j],s.x,s.y)}
+  calcOwn();const c0=cities[0];if(c0)for(let t=0;t<60;t++){const x=c0.x+ri(9)-4,y=c0.y+ri(9)-4;if(inb(x,y)&&ter(y*W+x)===3&&Math.hypot(x-c0.x,y-c0.y)>=2.5&&!bld[y*W+x]&&placeMono(x,y,true)){log(`A black Monolith stands near ${c0.name}. Through it, ${kname(kings[c0.k])} can hear your voice.`,'god');break}}}
  terDirty=true;calcOwn();fit();renderKs();renderTo();
 }
 function landSpot(minD){for(let t=0;t<400;t++){const x=8+ri(W-16),y=8+ri(H-16),i=y*W+x;if(ter(i)===3&&cities.every(c=>c.dead||Math.hypot(c.x-x,c.y-y)>minD))return{x,y}}return null}
@@ -238,22 +243,35 @@ function launchBoat(k,site,kind,from){const fromC=from||cities.filter(c=>!c.dead
  const gl=land[(site.y|0)*W+(site.x|0)];if(gl<0||gl===land[fromC.y*W+fromC.x])return false;
  let start=-1,sd=1e9;around(fromC.x,fromC.y,fromC.r+6,(i,d)=>{if(isW(i)&&d<sd){const x=i%W,y=i/W|0;if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>inb(x+a,y+b)&&land[(y+b)*W+x+a]===land[fromC.y*W+fromC.x])){sd=d;start=i}}});if(start<0)return false;
  const r=seaPath(start,gl,site);if(!r)return false;
- const crew=units.filter(u=>u.k===k.id&&!u.ab&&u.hp>0&&(kind==='war'?u.kind==='w':u.kind==='v')&&land[(u.y|0)*W+(u.x|0)]===land[fromC.y*W+fromC.x]).sort((a,b)=>Math.hypot(a.x-fromC.x,a.y-fromC.y)-Math.hypot(b.x-fromC.x,b.y-fromC.y)).slice(0,kind==='war'?8:5);
- if(crew.length<(kind==='war'?2:3))return false;crew.forEach(u=>u.ab=1);
- boats.push({k:k.id,kind,x:start%W+.5,y:(start/W|0)+.5,path:r.path,pi:0,landing:r.landing,site,crew,ang:0,trail:[]});return true}
-function boatStep(b){const K=kings[b.k];if(b.pi>=b.path.length){land_(b);return}
+ const crew=units.filter(u=>u.k===k.id&&!u.ab&&u.hp>0&&(kind==='war'?u.kind==='w':u.kind==='v')&&land[(u.y|0)*W+(u.x|0)]===land[fromC.y*W+fromC.x]).sort((a,b)=>Math.hypot(a.x-fromC.x,a.y-fromC.y)-Math.hypot(b.x-fromC.x,b.y-fromC.y)).slice(0,kind==='war'?8:kind==='settle'?5:0);
+ if(crew.length<(kind==='war'?2:kind==='settle'?3:0))return false;crew.forEach(u=>u.ab=1);
+ boats.push({k:k.id,kind,x:start%W+.5,y:(start/W|0)+.5,path:r.path,pi:0,landing:r.landing,site,crew,ang:0,trail:[],hp:kind==='war'?100:40});return true}
+const SHIPN={settle:'settler ship',war:'warship',trade:'trade ship',fish:'fishing boat'};
+function coastStart(c){let start=-1,sd=1e9;const hl=land[c.y*W+c.x];around(c.x,c.y,c.r+6,(i,d)=>{if(isW(i)&&d<sd){const x=i%W,y=i/W|0;if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>inb(x+a,y+b)&&land[(y+b)*W+x+a]===hl)){sd=d;start=i}}});return start}
+function launchFish(c){if(c.dead||boats.length>120)return false;const s0=coastStart(c);if(s0<0)return false;const path=[s0];let j=s0;
+ for(let n=0;n<28;n++){const x=j%W,opts=[x>0?j-1:-1,x<W-1?j+1:-1,j-W,j+W].filter(q=>q>=0&&q<N&&isW(q));if(!opts.length)break;j=pick(opts);path.push(j)}
+ const full=path.concat(path.slice(0,-1).reverse());boats.push({k:c.k,kind:'fish',x:s0%W+.5,y:(s0/W|0)+.5,path:full,pi:0,landing:-1,site:{x:c.x,y:c.y},crew:[],ang:0,trail:[],hp:30});c.fishUntil=tick+full.length*12;return true}
+function tryTrade(k){if(boats.some(b=>!b.done&&b.k===k.id&&b.kind==='trade'))return false;const homes=new Set(cities.filter(c=>!c.dead&&c.k===k.id).map(c=>land[c.y*W+c.x]));
+ const opts=cities.filter(c=>!c.dead&&c.k!==k.id&&!atWar(k.id,c.k)&&!homes.has(land[c.y*W+c.x]));if(!opts.length)return false;const t=pick(opts);return launchBoat(k,{x:t.x,y:t.y},'trade')}
+function fishAll(k){let n=0;for(const c of cities)if(!c.dead&&c.k===k.id&&!(c.fishUntil>tick)&&n<4&&launchFish(c))n++;return n}
+function boatStep(b){const K=kings[b.k];
+ if(b.hp<=0){b.done=true;b.crew.forEach(u=>u.hp=0);if(b.kind!=='fish')log(`A ${SHIPN[b.kind]} of ${kname(K)} sank beneath the waves.`,'war');return}
+ if(tick%15===0&&b.kind==='war'){for(const o of boats)if(o!==b&&!o.done&&atWar(b.k,o.k)&&Math.hypot(o.x-b.x,o.y-b.y)<2.5){o.hp-=30;fx.push({t:'ring',x:o.x,y:o.y,a:0,m:12,c:'#ffd166',r:1.2})}
+  for(const be of beasts)if(be.t==='kraken'&&Math.hypot(be.x-b.x,be.y-b.y)<2.5){be.hp-=25;be.last=b.k}}
+ if(b.pi>=b.path.length){land_(b);return}
  const j=b.path[b.pi],tx=j%W+.5,ty=(j/W|0)+.5,dx=tx-b.x,dy=ty-b.y,d=Math.hypot(dx,dy);
  if(d<.15){b.pi++;return}const sp=.1;b.ang=Math.atan2(dy,dx);b.x+=dx/d*Math.min(sp,d);b.y+=dy/d*Math.min(sp,d);
  if(tick%8===0){b.trail.push([b.x,b.y]);if(b.trail.length>7)b.trail.shift()}if(!isW((b.y|0)*W+(b.x|0))&&b.pi>2)land_(b)}
-function land_(b){b.done=true;const lx=b.landing%W,ly=b.landing/W|0,K=kings[b.k];
+function land_(b){b.done=true;if(b.kind==='fish')return;const lx=b.landing%W,ly=b.landing/W|0,K=kings[b.k];
  for(const u of b.crew){if(u.hp<=0)continue;u.ab=0;u.x=lx+.3+R()*.4;u.y=ly+.3+R()*.4;u.tx=u.x;u.ty=u.y}
  if(K.dead)return;
+ if(b.kind==='trade'){const c=cityAt(b.site.x,b.site.y,6),o=c&&kings[c.k];if(o&&!o.dead&&o!==K){setRel(K.id,o.id,getRel(K.id,o.id)+12);K.boost+=1;o.boost+=1;if(R()<.5)log(`Traders of ${kname(K)} sailed into ${c.name}. ${kname(o)} and ${kname(K)} grow closer.`,'good')}return}
  if(b.kind==='settle'){let sx=b.site.x|0,sy=b.site.y|0;if(!walk(sy*W+sx,K.id)||land[sy*W+sx]!==land[b.landing]){sx=lx;sy=ly}
   if(cities.some(c=>!c.dead&&Math.hypot(c.x-sx,c.y-sy)<8)){sx=lx;sy=ly;for(let t=0;t<60;t++){const x=lx+ri(13)-6,y=ly+ri(13)-6;if(inb(x,y)&&walk(y*W+x,K.id)&&land[y*W+x]===land[b.landing]&&!cities.some(c=>!c.dead&&Math.hypot(c.x-x,c.y-y)<7)){sx=x;sy=y;break}}}
   if(!cities.some(c=>!c.dead&&Math.hypot(c.x-sx,c.y-sy)<6)&&walk(sy*W+sx,K.id)){const nc=foundCity(K.id,sx,sy);for(const u of b.crew)if(u.hp>0){u.x=sx+R()-.5;u.y=sy+R()-.5;u.tx=u.x;u.ty=u.y}log(`Settlers of ${kname(K)} sailed across the sea and founded ${nc.name}.`,'good');calcOwn()}
   else log(`Settlers of ${kname(K)} landed on a far shore.`)}
  else{const c=cityAt(b.site.x,b.site.y,4);log(`A war fleet of ${kname(K)} landed${c?' near '+c.name:''}!`,'war')}}
-function sinkBoats(x,y,r,why){for(const b of boats)if(!b.done&&Math.hypot(b.x-x,b.y-y)<=r){b.done=true;b.crew.forEach(u=>u.hp=0);log(`A ship of ${kname(kings[b.k])} was ${why}.`,'war')}}
+function sinkBoats(x,y,r,why){for(const b of boats)if(!b.done&&Math.hypot(b.x-x,b.y-y)<=r){b.done=true;b.crew.forEach(u=>u.hp=0);if(b.kind!=='fish')log(`A ${SHIPN[b.kind]} of ${kname(kings[b.k])} was ${why}.`,'war')}}
 function overseasSite(k){const my=cities.filter(c=>!c.dead&&c.k===k.id);if(!my.length)return null;const homes=new Set(my.map(c=>land[c.y*W+c.x]));let best=null,bd=1e9;
  for(let t=0;t<300;t++){const i=ri(N);if(ter(i)!==3||land[i]<0||homes.has(land[i]))continue;const x=i%W,y=i/W|0;if(cities.some(c=>!c.dead&&Math.hypot(c.x-x,c.y-y)<11))continue;
   const d=Math.min(...my.map(c=>Math.hypot(c.x-x,c.y-y)));if(d<bd&&d<90){bd=d;best={x,y}}}return best}
@@ -263,7 +281,8 @@ function warFleets(k,force){if(boats.some(b=>!b.done&&b.k===k.id&&b.kind==='war'
  const ws=units.filter(u=>u.k===k.id&&!u.ab&&u.kind==='w').length;return ws>=3&&(force||R()<.5)&&launchBoat(k,{x:t.x,y:t.y},'war')}
 
 function chooseTarget(u){const K=kings[u.k];let cx=u.x,cy=u.y,rad=8;
- if(u.kind==='w'&&K.target>=0&&!cities[K.target].dead&&atWar(u.k,cities[K.target].k)&&K.focus!=='defend'&&land[cities[K.target].y*W+cities[K.target].x]===land[(u.y|0)*W+(u.x|0)]){const c=cities[K.target];cx=c.x;cy=c.y;rad=3}
+ const bb=kBeast.get(u.k);if(bb&&bb.hp>0&&(u.kind==='w'||Math.hypot(bb.x-u.x,bb.y-u.y)<5)){cx=bb.x;cy=bb.y;rad=1.5}
+ else if(u.kind==='w'&&K.target>=0&&!cities[K.target].dead&&atWar(u.k,cities[K.target].k)&&K.focus!=='defend'&&land[cities[K.target].y*W+cities[K.target].x]===land[(u.y|0)*W+(u.x|0)]){const c=cities[K.target];cx=c.x;cy=c.y;rad=3}
  else{let best=null,bd=1e9;for(const c of cities)if(!c.dead&&c.k===u.k){const d=(c.x-u.x)**2+(c.y-u.y)**2;if(d<bd){bd=d;best=c}}if(best){cx=best.x;cy=best.y;rad=best.r+2}}
  for(let t=0;t<10;t++){const x=cx+(R()*2-1)*rad,y=cy+(R()*2-1)*rad;if(inb(x|0,y|0)&&walk((y|0)*W+(x|0),u.k)){u.tx=x;u.ty=y;return}}u.tx=u.x;u.ty=u.y}
 
@@ -273,6 +292,10 @@ function step(){tick++;
  if(tick%3===0)fireStep();
  for(const u of units)if(u.hp>0&&!u.ab)unitStep(u);
  for(const b of boats)if(!b.done)boatStep(b);boats=boats.filter(b=>!b.done);
+ for(const b of beasts)beastStep(b);storms=storms.filter(stormStep);volcs=volcs.filter(volcStep);
+ beasts=beasts.filter(b=>{if(b.hp>0)return true;const K=kings[b.last];if(K&&!K.dead){K.faith=Math.min(100,K.faith+8);K.glory=(K.glory||0)+1}
+  log(K&&!K.dead?`The warriors of ${kname(K)} slew ${b.name} the ${BEASTS[b.t].n}!`:`${b.name} the ${BEASTS[b.t].n} is dead.`,'good');fx.push({t:'ring',x:b.x,y:b.y,a:0,m:40,c:'#ffd166',r:6});return false});
+ if(tick%60===0)huntTargets();
  for(const c of cities)if(!c.dead)cityStep(c);
  if(tick%20===0)captureStep();
  if(tick%30===0)calcOwn();
@@ -286,15 +309,17 @@ function unitStep(u){const K=kings[u.k];u.age++;if(u.age>u.life){u.hp=0;return}
  if(fire[ti])u.hp-=2;if(t===0)u.hp-=1;if(K.famine&&R()<.0008)u.hp=0;
  if(u.sick){u.sick++;if(R()<.003)u.hp=0;if(u.sick>700)u.sick=0;if(R()<.05)near(u,1.2,o=>{if(!o.sick&&R()<.3)o.sick=1;return true})}
  if(u.hp<=0)return;
- if(u.cd>0)u.cd--;else near(u,1.3,o=>{if(atWar(u.k,o.k)){o.hp-=(u.kind==='w'?7:2.5)*RACES[K.race].str*(.5+R());u.cd=12;u.tx=o.x;u.ty=o.y;return true}});
+ if(u.cd>0)u.cd--;else{near(u,1.3,o=>{if(atWar(u.k,o.k)){o.hp-=(u.kind==='w'?7:2.5)*RACES[K.race].str*(.5+R());u.cd=12;u.tx=o.x;u.ty=o.y;return true}});
+  if(!u.cd)for(const b of beasts)if(Math.abs(b.x-u.x)<1.7&&Math.abs(b.y-u.y)<1.7){b.hp-=(u.kind==='w'?8:3)*RACES[K.race].str*(.5+R());b.last=u.k;u.cd=12;break}}
  const dx=u.tx-u.x,dy=u.ty-u.y,d=Math.hypot(dx,dy);
  if(d<.3||R()<.003){chooseTarget(u);return}
  const sp=(u.kind==='w'?.075:.055)*(t===4?.5:1),nx=u.x+dx/d*sp,ny=u.y+dy/d*sp,ni=(ny|0)*W+(nx|0);
  if(inb(nx|0,ny|0)&&(walk(ni,u.k)||!walk(ti,u.k)&&ter(ni)>=1)){u.x=nx;u.y=ny}else chooseTarget(u)}
 function cityStep(c){const K=kings[c.k],Rc=RACES[K.race],pop=kpop[c.k],cap=khouse[c.k]*4+8;
  const war=alive().some(o=>atWar(K.id,o.id));
- let gp=.0011*(1+c.houses*.45)*Rc.grow*(K.focus==='grow'?2.2:1)*(K.boost?1.8:1)*(K.famine?.15:1);
+ let gp=.0011*(1+c.houses*.45)*(c.fishUntil>tick?1.5:1)*Rc.grow*(K.focus==='grow'?2.2:1)*(K.boost?1.8:1)*(K.famine?.15:1);
  if(pop<cap&&R()<gp){const wch=(war?.35:.1)*(K.focus==='defend'||K.focus==='war'?2:1);spawnUnit(c.k,c.x+R()-.5,c.y+R()-.5,R()<wch?'w':'v');kpop[c.k]++}
+ if(R()<.0012&&!(c.fishUntil>tick))launchFish(c);
  if(pop>khouse[c.k]*1.4&&R()<.007*(K.focus==='build'?2.5:1)*(K.boost?1.5:1)){
   for(let t=0;t<8;t++){const a=R()*6.283,rr=1.5+R()*Math.max(1,c.r*.85),x=Math.round(c.x+Math.cos(a)*rr),y=Math.round(c.y+Math.sin(a)*rr);if(!inb(x,y))continue;const i=y*W+x;
    if((x!==c.x||y!==c.y)&&walk(i,c.k)&&!bld[i]&&!fire[i]&&(own[i]===c.k||own[i]<0)){if(tree[i]&&K.race!=='sylvan'){tree[i]=0;terDirty=true}bld[i]=c.id+1;c.houses++;khouse[c.k]++;break}}}}
@@ -309,7 +334,7 @@ function fireStep(){for(let i=0;i<N;i++){if(bld[i]&&ter(i)<2)destroyBld(i);if(!f
  else if(R()<.14){const x=i%W,y=(i/W)|0,d=pick([[1,0],[-1,0],[0,1],[0,-1]]),j=(y+d[1])*W+x+d[0];if(inb(x+d[0],y+d[1])&&(tree[j]||bld[j])&&!fire[j])fire[j]=30+ri(25)}}}
 function yearStep(){year++;
  const A=alive();
- for(const k of A){k.faith+=(50-k.faith)*.02;if(k.focusT>0&&--k.focusT===0)k.focus='balanced';if(k.boost)k.boost--;if(k.famine)k.famine--;
+ for(const k of A){k.faith+=(50-k.faith)*.02;if(monos.length&&hears(k))k.faith=Math.min(100,k.faith+.6);if(k.hunt>0)k.hunt--;if(R()<.2)tryTrade(k);if(k.focusT>0&&--k.focusT===0)k.focus='balanced';if(k.boost)k.boost--;if(k.famine)k.famine--;
   const my=cities.filter(c=>!c.dead&&c.k===k.id);
   if(!my.length){const us=units.filter(u=>u.k===k.id&&u.hp>0&&!u.ab);if(!us.length){k.dead=true;log(`${kname(k)} has fallen. Their name passes into legend.`,'war');renderTo();continue}
    const u=pick(us);const i=(u.y|0)*W+(u.x|0);if(us.length>=2&&walk(i,k.id)){foundCity(k.id,u.x|0,u.y|0);log(`Survivors of ${kname(k)} built a new home.`)}continue}
@@ -336,6 +361,55 @@ function rebel(k,forced){const my=cities.filter(c=>!c.dead&&c.k===k.id);if(my.le
  for(const c of take){c.k=nk.id;for(const u of units)if(u.k===k.id&&Math.hypot(u.x-c.x,u.y-c.y)<c.r+2)u.k=nk.id}
  log(`${forced?'A':'Faithless, a'} rebellion tore ${take.map(c=>c.name).join(', ')} away from ${kname(k)}. ${nk.title} ${nk.leader} now rules ${kname(nk)}.`,'war');calcOwn();renderTo();return true}
 
+/* ---------- monoliths, beasts, storms, volcanoes, islands ---------- */
+var monos=[],beasts=[],storms=[],volcs=[];const kBeast=new Map();
+function hears(k){return monos.some(m=>cities.some(c=>!c.dead&&c.k===k.id&&Math.hypot(c.x-m.x,c.y-m.y)<=c.r+10))}
+function placeMono(x,y,quiet){const i=(y|0)*W+(x|0);if(monos.length>=8){hudMsg('At most 8 Monoliths can stand in the world.');return false}
+ if(ter(i)<2){hudMsg('A Monolith must stand on land.');return false}if(monos.some(m=>Math.hypot(m.x-x,m.y-y)<4)){hudMsg('Another Monolith stands too close.');return false}
+ monos.push({x:(x|0)+.5,y:(y|0)+.5,glow:90});if(tree[i]){tree[i]=0;terDirty=true}destroyBld(i);fx.push({t:'ring',x,y,a:0,m:40,c:'#7cf3ff',r:10});
+ if(!quiet){const ks=alive().filter(hears);log(ks.length?`A black Monolith rose from the earth. ${ks.map(kname).join(', ')} can now hear your voice.`:'A black Monolith rose from the earth. No kingdom lives near it yet.','god');renderTo();renderKs()}return true}
+const BEASTS={dragon:{n:'Dragon',hp:900,sp:.09,names:['Vyrmax','Ashfang','Skorrath','Cindermaw','Ignivar']},kraken:{n:'Kraken',hp:700,sp:.05,names:['Gloomtide','Ulloth','Deepmaw','Krell']},behemoth:{n:'Behemoth',hp:1100,sp:.035,names:['Tharrok','Grumblehide','Ironhoof','Mossback']}};
+const beastOk=(t,i)=>t==='dragon'||(t==='kraken'?ter(i)<=1:ter(i)>=2&&ter(i)<=4);
+function spawnBeast(t,x,y,quiet){const i=(y|0)*W+(x|0);if(!beastOk(t,i)){if(!quiet)hudMsg(t==='kraken'?'The Kraken needs water.':'The Behemoth needs land.');return null}if(beasts.length>=10){if(!quiet)hudMsg('Ten beasts already roam the world.');return null}
+ const B=BEASTS[t],b={t,x,y,hp:B.hp,max:B.hp,tx:x,ty:y,cd:40,name:pick(B.names),ang:0,last:-1};beasts.push(b);shake=8;fx.push({t:'ring',x,y,a:0,m:30,c:'#ff3d6e',r:6});
+ log(`${b.name} the ${B.n} appeared! Kingdoms nearby take up arms.`,'war');huntTargets();return b}
+function beastStep(b){const B=BEASTS[b.t];
+ if(tick%30===0||Math.hypot(b.tx-b.x,b.ty-b.y)<.5){let best=null,bd=b.t==='kraken'?22:30;
+  if(b.t==='kraken')for(const o of boats)if(!o.done){const d=Math.hypot(o.x-b.x,o.y-b.y);if(d<bd){bd=d;best=o}}
+  if(!best)for(const c of cities)if(!c.dead){const d=Math.hypot(c.x-b.x,c.y-b.y);if(d<bd){bd=d;best=c}}
+  const tx=best?best.x+(R()-.5)*3:b.x+(R()-.5)*24,ty=best?best.y+(R()-.5)*3:b.y+(R()-.5)*24;b.tx=Math.max(1,Math.min(W-2,tx));b.ty=Math.max(1,Math.min(H-2,ty))}
+ const dx=b.tx-b.x,dy=b.ty-b.y,d=Math.hypot(dx,dy)||1;
+ if(d>.3){const nx=b.x+dx/d*B.sp,ny=b.y+dy/d*B.sp,ni=(ny|0)*W+(nx|0);if(inb(nx|0,ny|0)&&beastOk(b.t,ni)){b.x=nx;b.y=ny;b.ang=Math.atan2(dy,dx)}else{b.tx=b.x+(R()-.5)*12;b.ty=b.y+(R()-.5)*12}}
+ if(--b.cd>0)return;b.cd=b.t==='dragon'?45:25;
+ if(b.t==='dragon'){let hit=false;around(b.x,b.y,2.2,i=>{if((bld[i]||tree[i])&&R()<.5){fire[i]=40+ri(20);hit=true}});unitsIn(b.x,b.y,2.2,u=>{u.hp-=30;hit=true});if(hit)fx.push({t:'breath',x:b.x,y:b.y,a:0,m:16,ang:b.ang})}
+ else if(b.t==='behemoth'){around(b.x,b.y,1.6,i=>{if(bld[i]&&R()<.6)destroyBld(i);if(tree[i]&&R()<.3){tree[i]=0;terDirty=true}});unitsIn(b.x,b.y,1.8,u=>u.hp-=35);shake=Math.max(shake,3)}
+ else{for(const o of boats)if(!o.done&&Math.hypot(o.x-b.x,o.y-b.y)<2.2)o.hp-=45;unitsIn(b.x,b.y,2,u=>u.hp-=30)}}
+function huntTargets(){kBeast.clear();for(const k of alive()){let best=null,bd=1e9;const my=cities.filter(c=>!c.dead&&c.k===k.id);
+ for(const b of beasts){if(b.t==='kraken')continue;const bl=land[(b.y|0)*W+(b.x|0)];for(const c of my){const dd=Math.hypot(b.x-c.x,b.y-c.y),lim=k.hunt>0?250:c.r+14;
+  if(dd<lim&&dd<bd&&(b.t==='dragon'||bl===land[c.y*W+c.x])){bd=dd;best=b}}}if(best)kBeast.set(k.id,best)}}
+function stormStep(t){t.t--;t.vx+=(R()-.5)*.02;t.vy+=(R()-.5)*.02;const v=Math.hypot(t.vx,t.vy);if(v>.12){t.vx*=.12/v;t.vy*=.12/v}t.x+=t.vx;t.y+=t.vy;
+ if(t.x<1||t.x>W-2)t.vx*=-1;if(t.y<1||t.y>H-2)t.vy*=-1;
+ if(tick%3===0){around(t.x,t.y,1.6,i=>{if(tree[i]&&R()<.25){tree[i]=0;terDirty=true}if(bld[i]&&R()<.15)destroyBld(i)});
+  unitsIn(t.x,t.y,2,u=>{u.hp-=4;u.x=Math.max(0,Math.min(W-.01,u.x+(R()-.5)*1.5));u.y=Math.max(0,Math.min(H-.01,u.y+(R()-.5)*1.5));u.tx=u.x;u.ty=u.y});
+  sinkBoats(t.x,t.y,1.2,'torn apart by a tornado');for(const b of beasts)if(Math.hypot(b.x-t.x,b.y-t.y)<2)b.hp-=6}
+ return t.t>0}
+function makeVolcano(x,y){around(x,y,5,(i,d)=>{hgt[i]=Math.min(1,Math.max(hgt[i],.86-d*.07));if(tree[i])tree[i]=0;destroyBld(i)});unitsIn(x,y,2,u=>u.hp=0);
+ volcs.push({x,y,t:1800});shake=16;terDirty=true;anger(x,y,8,-6);const c=cityAt(x,y,10);log(`A volcano tore open the earth${c?' near '+c.name:''}!`,'war');calcOwn()}
+function volcStep(v){v.t--;if(tick%5===0){const a=R()*6.283,r=1+R()*(3+Math.min(6,(1800-v.t)/250)),x=Math.round(v.x+Math.cos(a)*r),y=Math.round(v.y+Math.sin(a)*r);if(inb(x,y)&&ter(y*W+x)>=2)fire[y*W+x]=60+ri(40)}
+ if(tick%90===0&&R()<.6){const a=R()*6.283,r=4+R()*8;fx.push({t:'meteor',x:v.x+Math.cos(a)*r,y:v.y+Math.sin(a)*r,a:0,m:24,r:1.2})}
+ if(tick%4===0)fx.push({t:'smoke',x:v.x+(R()-.5),y:v.y,a:0,m:70});return v.t>0}
+function makeIsland(x,y,r){const ph=R()*6.28,ph2=R()*6.28;let raised=0;
+ around(x,y,r*1.35,(i,d,xx,yy)=>{const a=Math.atan2(yy-y,xx-x),rr=r*(.8+.18*Math.sin(a*3+ph)+.1*Math.sin(a*5+ph2));if(d>rr)return;
+  const q=1-d/rr,t=SEA+.035+Math.min(.27,q*.4)+(jit[i]-.5)*.03;if(t>hgt[i]){hgt[i]=Math.min(.95,t);raised++;fire[i]=0}if(ter(i)===3&&!bld[i]&&R()<.25*q)tree[i]=1});
+ terDirty=true;calcOwn();fx.push({t:'ring',x,y,a:0,m:30,c:'#9fe3a8',r:r+2});if(raised)log('A new island rose from the sea at your command.','god')}
+function areaKings(x,y,r){const s=new Set();around(x,y,r+2,i=>{if(own[i]>=0)s.add(own[i])});const c=cityAt(x,y,r+4);if(c)s.add(c.k);return s}
+function moodPower(t,x,y){const ks=[...areaKings(x,y,brush)].map(i=>kings[i]).filter(k=>!k.dead);if(!ks.length){hudMsg('Click inside a kingdom\'s lands.');return}
+ for(const k of ks){if(t==='madness'){alive().forEach(o=>o!==k&&setRel(k.id,o.id,-90));k.faith=Math.max(0,k.faith-10);k.focus='war';k.focusT=8;pickTarget(k)}
+  else if(t==='harmony'){alive().forEach(o=>o!==k&&setRel(k.id,o.id,40));if(k.focus==='war')k.focus='balanced';k.faith=Math.min(100,k.faith+5)}
+  else{k.boost+=6;k.faith=Math.min(100,k.faith+8)}}
+ const n=ks.map(kname).join(', ');fx.push({t:'ring',x,y,a:0,m:34,c:t==='madness'?'#ff3d6e':t==='harmony'?'#9fe3a8':'#ffd166',r:brush+6});
+ log(t==='madness'?`Madness grips ${n}! They turn on the whole world.`:t==='harmony'?`A calm settles over ${n}. They lay down their weapons.`:`A golden age dawns for ${n}.`,t==='madness'?'war':'god');renderKs()}
+
 /* ---------- god powers ---------- */
 function around(x,y,r,fn){for(let yy=Math.floor(y-r);yy<=y+r;yy++)for(let xx=Math.floor(x-r);xx<=x+r;xx++){if(!inb(xx,yy))continue;const d=Math.hypot(xx-x,yy-y);if(d<=r)fn(yy*W+xx,d,xx,yy)}}
 const atWarAny=k=>alive().some(o=>atWar(k.id,o.id));
@@ -355,17 +429,23 @@ function apply(x,y,first){const r=brush;
  case 'bolt':if(first)bolt(x,y);break;
  case 'meteor':if(first)fx.push({t:'meteor',x,y,a:0,m:36,r:r+2});break;
  case 'quake':if(first)quake(x,y,r*2+3);break;
- case 'human':case 'sylvan':case 'grunt':case 'stone':if(first)spawnRace(tool,x|0,y|0);break}}
+ case 'human':case 'sylvan':case 'grunt':case 'stone':if(first)spawnRace(tool,x|0,y|0);break;
+ case 'island':if(first)makeIsland(x,y,brush*2+5);break;
+ case 'monolith':if(first)placeMono(x,y);break;
+ case 'dragon':case 'kraken':case 'behemoth':if(first)spawnBeast(tool,x,y);break;
+ case 'volcano':if(first){if(ter((y|0)*W+(x|0))<2)hudMsg('A volcano must rise from land. Make an island first.');else makeVolcano(x,y)}break;
+ case 'tornado':if(first){storms.push({x,y,vx:(R()-.5)*.2,vy:(R()-.5)*.2,t:520});log('A tornado touched down!','war')}break;
+ case 'madness':case 'harmony':case 'golden':if(first)moodPower(tool,x,y);break}}
 function spawnRace(race,x,y){const i=y*W+x;if(!walk(i,-1)&&!(race==='stone'&&ter(i)===4)){hudMsg('They need dry land to stand on.');return}
  const c=cityAt(x,y,12);if(c&&kings[c.k].race===race){for(let j=0;j<5;j++)spawnUnit(c.k,x+R()*2-1,y+R()*2-1,'v');hudMsg(`5 more ${RACES[race].n} join ${kname(kings[c.k])}.`);return}
  if(cityAt(x,y,7)){hudMsg('Too close to another city. Try open land.');return}
  if(alive().length>=12){hudMsg('The world holds at most 12 kingdoms.');return}newKingdom(race,x,y)}
 function bolt(x,y){fx.push({t:'bolt',x,y,a:0,m:12,pts:Array.from({length:7},(_,j)=>[(R()-.5)*3,j])});
- around(x,y,1.5,i=>{if(tree[i]||bld[i])fire[i]=40});unitsIn(x,y,1.6,u=>u.hp=0);sinkBoats(x,y,1.6,'struck by lightning');anger(x,y,3,-4)}
+ around(x,y,1.5,i=>{if(tree[i]||bld[i])fire[i]=40});unitsIn(x,y,1.6,u=>u.hp=0);sinkBoats(x,y,1.6,'struck by lightning');for(const b of beasts)if(Math.hypot(b.x-x,b.y-y)<1.8)b.hp-=150;anger(x,y,3,-4)}
 function impact(x,y,r){shake=14;fx.push({t:'ring',x,y,a:0,m:26,c:'#ff8a3d',r:r*1.8});
  around(x,y,r,(i,d)=>{hgt[i]=Math.max(0,hgt[i]-.22*(1-d/r)**1.5);tree[i]=0;destroyBld(i);fire[i]=0});
  around(x,y,r*1.6,(i,d)=>{if(d>r*.8&&(tree[i]||bld[i])&&R()<.6)fire[i]=40+ri(30)});
- unitsIn(x,y,r*1.2,u=>u.hp=0);sinkBoats(x,y,r*1.3,'smashed by a meteor');const c=cityAt(x,y,r);if(c)ruinCity(c,'erased by a meteor');anger(x,y,r*2,-8);terDirty=true;calcOwn()}
+ unitsIn(x,y,r*1.2,u=>u.hp=0);sinkBoats(x,y,r*1.3,'smashed by a meteor');for(const b of beasts)if(Math.hypot(b.x-x,b.y-y)<r*1.3)b.hp-=500;{const n0=monos.length;monos=monos.filter(m=>Math.hypot(m.x-x,m.y-y)>r);if(monos.length<n0){log('A Monolith was shattered by the impact.','war');renderTo()}}const c=cityAt(x,y,r);if(c)ruinCity(c,'erased by a meteor');anger(x,y,r*2,-8);terDirty=true;calcOwn()}
 function quake(x,y,r){shake=20;fx.push({t:'ring',x,y,a:0,m:34,c:'#c9a27a',r});
  around(x,y,r,(i,d)=>{hgt[i]=Math.max(0,Math.min(1,hgt[i]+(R()-.5)*.09*(1-d/r)));if(bld[i]&&R()<.35)destroyBld(i)});
  unitsIn(x,y,r,u=>u.hp-=R()*25);sinkBoats(x,y,r*.6,'swallowed by the waves');anger(x,y,r,-5);terDirty=true;const c=cityAt(x,y,r);log(`The earth shook${c?' beneath '+c.name:''}.`,'god')}
@@ -395,6 +475,9 @@ function runEvent(e){const T=pickTargets(e.target),s=+e.pow,names=T.map(kname).j
  case 'rebellion':T.forEach(k=>rebel(k,true));what=`rebellion stirs in ${names}`;break;
  case 'bless':T.forEach(k=>{k.faith=Math.min(100,k.faith+20);k.boost+=s});for(const u of units)if(T.some(k=>k.id===u.k)){u.sick=0}what=`the god blesses ${names}`;break;
  case 'quake':for(let j=0;j<s;j++){const k=T.length?pick(T):null,p=k&&kSpot(k);if(p)quake(p.x,p.y,6+s*2)}what='the earth trembles';break;
+ case 'beast':{const ty=pick(['dragon','behemoth','kraken']);let b=null;for(let t=0;t<300&&!b;t++){const k=T.length?pick(T):null,p=k&&kSpot(k)||{x:ri(W),y:ri(H)},q={x:p.x+(R()-.5)*16,y:p.y+(R()-.5)*16};if(inb(q.x|0,q.y|0)&&beastOk(ty,(q.y|0)*W+(q.x|0)))b=spawnBeast(ty,q.x,q.y,true)}what=b?`${b.name} the ${BEASTS[b.t].n} rises`:'no monster could be found';break}
+ case 'volcano':{let n=0;for(let j=0;j<Math.ceil(s/2);j++){const k=T.length?pick(T):null,p=k&&kSpot(k);if(p&&ter((p.y|0)*W+(p.x|0))>=2){makeVolcano(p.x+(R()-.5)*8,p.y+(R()-.5)*8);n++}}what=n?'the mountains burst into fire':'the earth rumbled, but held';break}
+ case 'tornado':for(let j=0;j<s;j++){const k=T.length?pick(T):null,p=k&&kSpot(k)||{x:ri(W),y:ri(H)};storms.push({x:p.x,y:p.y,vx:(R()-.5)*.2,vy:(R()-.5)*.2,t:400})}what=`${s} tornado${s>1?'es':''} tear across the land`;break;
  case 'migration':{const p=landSpot(12);if(p&&alive().length<12){const nk=newKingdom(pick(Object.keys(RACES)),p.x,p.y,true);for(let j=0;j<s*3;j++)spawnUnit(nk.id,p.x+R()*3-1.5,p.y+R()*3-1.5,'v');what=`the ${RACES[nk.race].n} of ${kname(nk)} arrive from beyond the sea`}else what='no land was left for newcomers';break}}
  log(`${e.name}: ${what}.${e.msg?' '+e.msg:''}`,'god');calcOwn();renderKs()}
 function renderEv(){$('#evList').innerHTML=events.length?events.map((e,j)=>`<li><div><b>${esc(e.name)}</b><small>${esc(EVT[e.type]||e.type)}, strength ${+e.pow}, ${{all:'everyone',random:'random kingdom',strongest:'strongest',weakest:'weakest'}[e.target]||''}${+e.every?`, every ${+e.every} years`:''}</small></div><button data-run="${j}">Trigger</button><button data-del="${j}" aria-label="Delete">×</button></li>`).join(''):'<li><small>No events yet. Write one above.</small></li>'}
@@ -404,52 +487,105 @@ $('#evForm').onsubmit=e=>{e.preventDefault();events.unshift({name:$('#evName').v
 $('#evList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.run!=null)runEvent(events[+b.dataset.run]);else{events.splice(+b.dataset.del,1);saveEv();renderEv()}};
 
 /* ---------- talking ---------- */
-const sel=$('#to'),chat=$('#chat');let convo=[],sample=null,busy=false;
-function renderTo(){const v=sel.value;sel.innerHTML='<option value="all">Every kingdom</option>'+alive().map(k=>`<option value="${k.id}">${esc(k.title+' '+k.leader)} of ${esc(kname(k))}</option>`).join('');if([...sel.options].some(o=>o.value===v))sel.value=v;renderChips()}
-function renderChips(){const a=alive(),o=a.length>1?kname(a[1]).split(' ')[0]:'them';$('#chips').innerHTML=['Make peace with everyone',`Declare war on ${o}`,'Build more houses','Grow your population','Explore and settle new lands','Build ships and cross the sea','Train an army and defend','Do you still believe in me?'].map(t=>`<button type="button">${esc(t)}</button>`).join('')}
+const sel=$('#to'),chat=$('#chat');let lastDeaf='',convo=[],sample=null,busy=false;
+function renderTo(){const v=sel.value;sel.innerHTML='<option value="all">Every kingdom</option>'+alive().map(k=>`<option value="${k.id}">${esc(k.title+' '+k.leader)} of ${esc(kname(k))}${hears(k)?'':' (cannot hear you)'}</option>`).join('');if([...sel.options].some(o=>o.value===v))sel.value=v;renderChips()}
+function renderChips(){const a=alive(),o=a.length>1?kname(a[1]).split(' ')[0]:'them';$('#chips').innerHTML=['Hello!','Make peace with everyone',`Declare war on ${o}`,'Build more houses','Grow your population','Build ships and cross the sea','Slay the monster','Send trade ships','Go fishing','Who is the strongest?','Tell me a story','Tell me a joke','Do you still believe in me?'].map(t=>`<button type="button">${esc(t)}</button>`).join('')}
 $('#chips').onclick=e=>{const b=e.target.closest('button');if(b){$('#msg').value=b.textContent;$('#say').requestSubmit()}};
 function bubble(who,text,col,me){const d=document.createElement('div');d.className='msg'+(me?' me':'');if(col)d.style.setProperty('--c',col);d.innerHTML=`<b>${esc(who)}</b>${esc(text)}`;chat.append(d);chat.scrollTop=chat.scrollHeight;convo.push(`${who}: ${text}`);if(convo.length>12)convo.shift()}
 function doAct(a){const k=kings[a.k];if(!k||k.dead)return;const o=a.target!=null?kings[a.target]:null;
- if(a.do==='sail'){const ok=trySettleOverseas(k)||warFleets(k);if(!ok&&!boats.some(b=>!b.done&&b.k===k.id))hudMsg(`${kname(k)} found no shore to sail to, or not enough settlers.`);k.focus='expand';k.focusT=10}
+ if(a.do==='hunt'){k.hunt=3;if(k.focus!=='war'){k.focus='defend';k.focusT=4}huntTargets()}
+ else if(a.do==='trade')tryTrade(k);
+ else if(a.do==='fish')fishAll(k);
+ else if(a.do==='sail'){const ok=trySettleOverseas(k)||warFleets(k);if(!ok&&!boats.some(b=>!b.done&&b.k===k.id))hudMsg(`${kname(k)} found no shore to sail to, or not enough settlers.`);k.focus='expand';k.focusT=10}
  else if(a.do==='war'&&o&&!o.dead&&o!==k){const was=atWar(k.id,o.id);setRel(k.id,o.id,-85);k.focus='war';k.focusT=8;pickTarget(k);if(!was)log(`At the god's word, ${kname(k)} declared war on ${kname(o)}!`,'war')}
  else if(a.do==='peace'){const list=o?[o]:alive();for(const p of list)if(p!==k&&atWar(k.id,p.id)){setRel(k.id,p.id,20);log(`${kname(k)} made peace with ${kname(p)} at the god's word.`,'good')}else if(p!==k)setRel(k.id,p.id,Math.max(getRel(k.id,p.id),25));if(k.focus==='war')k.focus='balanced'}
  else if(a.do==='focus'&&['grow','build','expand','defend','war','balanced'].includes(a.focus)){k.focus=a.focus;k.focusT=10}
  else if(a.do==='faith')k.faith=Math.max(0,Math.min(100,k.faith+Math.max(-20,Math.min(20,+a.amount||5))))
  renderKs()}
 function findNamed(m){return alive().filter(k=>m.includes(k.name.toLowerCase())||new RegExp('\\b'+CNAMES[k.id%12]+'\\b').test(m))}
-function offline(msg,to){const m=msg.toLowerCase(),named=findNamed(m);
- const has=(...w)=>w.some(x=>m.includes(x));
- for(const k of to){const V=RACES[k.race].voice,other=named.find(o=>o!==k)||null,who=`${k.title} ${k.leader}`;let act=null,say='';
-  const obey=k.faith>=35||R()<k.faith/45;
-  if(has('war','attack','invade','destroy','conquer','kill','fight')){if(!other)say=`Whom shall we fight? Name a kingdom, like ${kname(alive().find(o=>o!==k)||k)}.`;else{act={do:'war',k:k.id,target:other.id};say=k.race==='grunt'?`We smash ${other.name}! Skulls for sky-boss!`:`Our banners turn toward ${other.name}.`}}
-  else if(has('peace','stop fighting','truce','friend','ally','calm')){act={do:'peace',k:k.id,target:other?.id};say=other?`We offer ${other.name} the open hand.`:'We put away our blades.'}
-  else if(has('boat','ship','sail','sea','ocean','cross','fleet','island','voyage')){const ok=obey&&(warFleets(k,true)||trySettleOverseas(k));if(ok){k.focus='expand';k.focusT=10}bubble(who,ok?pick(V)+' '+pick(['Our shipwrights raise the masts. Settlers sail for distant shores!','We cross the great water!']):!obey?'Our faith in you is thin. We stay on our shores.':'We found no shore within reach, or we have too few people to send. Let us grow first.',k.col);continue}
-  else if(has('grow','children','multiply','popul','family','babies')){act={do:'focus',k:k.id,focus:'grow'};say='Our families will grow many.'}
-  else if(has('build','house','home','construct')){act={do:'focus',k:k.id,focus:'build'};say='Hammers ring in every street.'}
-  else if(has('expand','explore','settle','new city','new land','colon')){act={do:'focus',k:k.id,focus:'expand'};say='Our settlers set out for new lands.'}
-  else if(has('defend','army','protect','guard','soldier','train')){act={do:'focus',k:k.id,focus:'defend'};say='Our warriors stand on the walls.'}
-  else if(has('believe','faith','pray','worship','love me','trust')){act={do:'faith',k:k.id,amount:6};say=k.faith>60?'We sing your name every dawn.':k.faith>35?'We believe, though your storms frighten us.':'Why should we pray to a god who burns our homes?';bubble(who,say,k.col);doAct(act);continue}
-  else if(has('how','status','report','doing')){const w=alive().filter(o=>atWar(k.id,o.id));say=`We are ${kpop[k.id]} souls in ${cities.filter(c=>!c.dead&&c.k===k.id).length} cities.${w.length?' We fight '+w.map(o=>o.name).join(' and ')+'.':' We are at peace.'}`;bubble(who,say,k.col);continue}
-  else{say=pick(['We hear you, but do not understand. Tell us to build, grow, explore, defend, make peace or go to war.','Speak plainer, Great One: war, peace, build, grow, explore or defend?']);bubble(who,say,k.col);continue}
-  if(act&&!obey&&!(act.do==='war'&&k.race==='grunt')){bubble(who,pick(['Our faith in you is thin. We will not.','You smite us, then give orders? No.','The people refuse. Bless us first.']),k.col);continue}
-  if(act&&act.do==='war'&&!other){bubble(who,say,k.col);continue}
-  bubble(who,pick(V)+' '+say,k.col);if(act)doAct(act)}}
+const ANS={
+ greet:{human:['Hail, Lord of Skies! {home} welcomes you.','Greetings, Great One. The whole court bows.','You honor us with your voice, Great One.'],sylvan:['The wind carries your voice, and the leaves rejoice.','Be welcome, Sky Spirit. The forest listens.','We feel your gaze like morning sun.'],grunt:['OI! Sky-boss! Hello!','Grah! Sky-boss talks! Grunts listen!','Big voice from black stone! Hello hello!'],stone:['Well met, Great One. Mind the dust.','Aye, we hear ye. Hail from the deep halls.','The Monolith hums. Greetings to ye.']},
+ thanks:{human:['It is we who thank you, Great One.','Your praise warms the crown.'],sylvan:['Gratitude is a seed. It will grow.','We bloom at your kind words.'],grunt:['Hrrm. Grunts like thanks. Give more thanks.','You thank Grunts? Grunts happy!'],stone:['No need. We will carve it in stone anyway.','Aye. Thanks noted in the ledger.']},
+ who:{human:['I am {lead}, ruler of {name}. We are {pop} souls who build and pray.','I am {lead}, crowned in {home}. We serve you.'],sylvan:['I am {lead}, eldest of {name}. We tend the forests and the old songs.','{lead}, voice of the trees of {name}.'],grunt:['Me {lead}! Strongest Grunt! Boss of {name}!','{lead}! Biggest axe in {name}!'],stone:['{lead}, of {name}. We dig, we forge, we endure.','Name is {lead}. Stonefolk of {name}. We were here before the hills.']},
+ want:{human:['We wish for peace, full granaries and your favor.','More land, Great One, and fewer meteors.'],sylvan:['Only quiet forests and clean rivers.','Rain, gentle rain. And no more fire.'],grunt:['Fight! Food! More fight!','Shiny axes. And enemy to smash.'],stone:['Mountains to dig. Gold to find.','Stone, iron, and to be left in peace.']},
+ insult:{human:['Your words wound us, Great One, but we endure.','We have displeased you? Tell us how to mend it.'],sylvan:['Harsh words, like frost on blossoms.','Even the oldest oak bends in a storm. We will bend.'],grunt:['GRAH! You mean! Grunts sad now.','Grunts not stupid! Grunts... medium smart!'],stone:['Hmph. We have heard worse from our own grandmothers.','Rude. Stonefolk remember everything, ye know.']},
+ threat:{human:['Mercy! We tremble before your wrath.','Spare {home}, we beg you!'],sylvan:['If you burn us, we will grow back. We always do.','The forest fears fire. Please, be gentle.'],grunt:['Ha! Grunts not scared! ...Grunts little scared.','Do it! Grunts fight sky too!'],stone:['Our halls are deep. But aye, we would rather ye did not.','Threaten all ye like. Stone remembers.']},
+ joke:{human:['Why did the knight cross the river? To reach the other kingdom, Great One.','Our jester laughed so hard he fell off the walls of {home}.'],sylvan:['What did the oak say to the acorn? You will grow on me.','A bird told us a joke once. We are still laughing, slowly.'],grunt:['Knock knock! Who there? AXE! Ha ha ha!','Why Grunt hit rock? Rock looked at Grunt funny.'],stone:['What is a Stonefolk\'s favorite music? Rock.','We tried to tell a joke about gravel. It fell flat.']},
+ love:{human:['And we love you, Great One. Every dawn we sing your name.','Your love is the light of {home}.'],sylvan:['Love is the sun on the canopy. We feel it.','Our hearts are open as flowers to you.'],grunt:['Grunts... love sky-boss too. Do not tell anyone.','Hug? Grunts give big hug!'],stone:['Aye, we are fond of ye too. Do not make it awkward.','We will carve a heart on the Monolith.']},
+ gift:{human:['A blessing! The people of {home} will feast tonight.','Your gift fills our hearts and our coffers.'],sylvan:['A gift from the sky! We plant it with love.','Our children will sing of this gift.'],grunt:['GIFT! Grunts love gift!','Shiny! Mine now!'],stone:['A fine gift. We will keep it in the vault.','Aye, that will do nicely.']},
+ sorry:{human:['You are forgiven, Great One. We forget the meteors.','Gods need not apologize, but we thank you.'],sylvan:['Forgiveness grows like moss. Slowly, but it grows.','The forest forgives.'],grunt:['Okay. Grunts forgive. Grunts forget fast.','Sorry? Hrrm. Fine.'],stone:['We will forgive. We will not forget.','Apology carved and noted.']},
+ mono:{human:['The black stone hums with your voice. Our priests guard it day and night.','We gather at the Monolith each dusk to hear you.'],sylvan:['The Monolith is cold, yet your voice in it is warm.','Moss will not grow on the black stone. It is yours alone.'],grunt:['Black rock talks! Grunts poke it sometimes.','Big black rock! Grunts not smash it. Promise.'],stone:['Finest stone we ever saw, and we cannot carve it. Strange.','The Monolith rings like a bell when ye speak.']},
+ unknown:{human:['Forgive us, we do not understand your meaning.','The scholars of {home} debate your words. They are confused.','Speak again, Great One. We wish to obey.'],sylvan:['Your words drift like seeds. Where should they land?','We hear, but do not understand. Speak simply.','The leaves whisper, but your meaning escapes us.'],grunt:['Huh? Grunts not understand. Say smash or build.','Too many words! Small words please!','What? Grunts confused. Grunts go eat.'],stone:['Eh? Speak plain, Great One. Build, dig, fight, sail?','Cannot make heads nor tails of that.','Say again? The Monolith crackled.']},
+ refuse:{human:['With respect, Great One, our faith in you is thin. We will not.','The people refuse. Bless us first, and we will listen.'],sylvan:['You burned our groves. Why should we obey?','Not today. Our hearts are closed to you.'],grunt:['No. Grunts angry at sky-boss.','Make Grunts? Ha! No.'],stone:['Ye smite us, then give orders? No.','Not until ye earn it back.']},
+ grow:{human:['Our families will grow many.','We shall fill the nurseries of {home}.'],sylvan:['Our saplings will sprout in every glade.','New songs, new children.'],grunt:['More little Grunts! Many many!','Grunts make big family!'],stone:['More hands for the mines.','The halls will be loud with bairns.']},
+ build:{human:['Hammers ring in every street.','New houses will rise around {home}.'],sylvan:['We will weave homes among the branches.','Our builders sing the walls into place.'],grunt:['Grunts build big huts! Pointy ones!','Build! Then smash! No, just build.'],stone:['Stone on stone, it will last a thousand years.','We build. We always build.']},
+ expand:{human:['Our settlers set out for new lands.','The banners of {name} will fly over new valleys.'],sylvan:['We follow the deer to new forests.','The roots spread further.'],grunt:['Grunts go find new land! Take it!','More land! Grunts stomp there now.'],stone:['We seek new mountains to call home.','Scouts are out looking for good rock.']},
+ defend:{human:['Our warriors stand on the walls.','The guard of {home} is doubled.'],sylvan:['Our archers watch from the treetops.','The forest will guard us.'],grunt:['Grunts guard! Nobody pass!','Big Grunts at the gate!'],stone:['Shields up. Doors shut.','Let them come. They break on stone.']},
+};
+const ln=(k,key)=>fillIn(pick(ANS[key][k.race]||ANS[key].human),k);
+function fillIn(t,k){const home=cities.find(c=>!c.dead&&c.k===k.id);return t.replace(/\{(\w+)\}/g,(_,n)=>({lead:`${k.title} ${k.leader}`,name:k.name,home:home?home.name:'our camp',pop:kpop[k.id]}[n]??''))}
+const capOf=k=>cities.find(c=>!c.dead&&c.k===k.id);
+function nearestBeast(k){const c=capOf(k),bs=beasts.filter(b=>b.t!=='kraken');if(!c||!beasts.length)return null;if(!bs.length)return beasts[0];return bs.reduce((a,b)=>Math.hypot(b.x-c.x,b.y-c.y)<Math.hypot(a.x-c.x,a.y-c.y)?b:a)}
+function offline(msg,to){const m=' '+msg.toLowerCase().replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ')+' ',named=findNamed(m);
+ const has=(...w)=>w.some(x=>m.includes(x)),word=(...w)=>w.some(x=>m.includes(' '+x+' '));
+ for(const k of to){const V=RACES[k.race].voice,other=named.find(o=>o!==k)||null,who=`${k.title} ${k.leader}`,say=t=>bubble(who,t,k.col);
+  const obey=k.faith>=30||R()<k.faith/40;
+  const order=(a,t)=>{if(!obey&&!(a.do==='war'&&k.race==='grunt')){say(ln(k,'refuse'));return}say(pick(V)+' '+t);doAct(a)};
+  const myC=cities.filter(c=>!c.dead&&c.k===k.id).length,wars=alive().filter(o=>atWar(k.id,o.id));
+  if(has('i will','i ll','i shall','going to','gonna')&&has('destroy','kill','smite','burn','punish','end you','wipe','crush')){k.faith=Math.min(100,k.faith+3);say(ln(k,'threat'))}
+  else if(has('dragon','kraken','behemoth','monster','beast','creature','hunt','slay')){const b=nearestBeast(k);if(!b)say(pick(['No beast troubles our lands. But our spears stay sharp.','We see no monster, Great One. Spawn one, if you dare.']));else b.t==='kraken'?say(`We cannot reach ${b.name} beneath the waves. Only warships can wound the Kraken, and they will strike if it comes near.`):order({do:'hunt',k:k.id},k.race==='grunt'?`Grunts smash ${b.name}! Big monster, big fight!`:`Our warriors march to slay ${b.name} the ${BEASTS[b.t].n}!`)}
+  else if(has('trade','merchant','commerce','sell','buy','market')){if(!obey){say(ln(k,'refuse'));continue}say(tryTrade(k)?pick(V)+' '+pick(['A trade ship sets sail, heavy with goods.','Our merchants sail to distant ports!']):'We have no partner across the sea to trade with, or our ports are blocked by war.')}
+  else if(has('fish','net','catch')){if(!obey){say(ln(k,'refuse'));continue}const n=fishAll(k);say(n?pick(V)+` ${n} fishing boat${n>1?'s':''} head out. Our people will eat well.`:'Our cities have no shore to fish from, or the boats are already out.')}
+  else if(has('boat','ship','sail','sea','ocean','cross','fleet','island','voyage','navy')){const ok=obey&&(warFleets(k,true)||trySettleOverseas(k));if(ok){k.focus='expand';k.focusT=10}say(ok?pick(V)+' '+pick(['Our shipwrights raise the masts. Settlers sail for distant shores!','We cross the great water!']):!obey?ln(k,'refuse'):'We found no shore within reach, or we have too few people to send. Let us grow first.')}
+  else if(has('war','attack','invade','conquer','kill','fight','destroy','raid')){if(!other)say(`Whom shall we fight? Name a kingdom, like ${kname(alive().find(o=>o!==k)||k)}.`);else order({do:'war',k:k.id,target:other.id},k.race==='grunt'?`We smash ${other.name}! Skulls for sky-boss!`:`Our banners turn toward ${other.name}.`)}
+  else if(has('peace','stop fighting','truce','ally','calm','friends with','make up')){order({do:'peace',k:k.id,target:other?.id},other?`We offer ${other.name} the open hand.`:'We put away our blades.')}
+  else if(has('grow','children','multiply','popul','family','babies','kids'))order({do:'focus',k:k.id,focus:'grow'},ln(k,'grow'));
+  else if(has('build','house','home','construct','city'))order({do:'focus',k:k.id,focus:'build'},ln(k,'build'));
+  else if(has('expand','explore','settle','new land','colon','spread'))order({do:'focus',k:k.id,focus:'expand'},ln(k,'expand'));
+  else if(has('defend','army','protect','guard','soldier','train','wall'))order({do:'focus',k:k.id,focus:'defend'},ln(k,'defend'));
+  else if(has('monolith','obelisk','black stone','black rock'))say(ln(k,'mono'));
+  else if(has('believe','faith','pray','worship','love me','trust'))
+   {doAct({do:'faith',k:k.id,amount:6});say(k.faith>60?'We sing your name every dawn.':k.faith>35?'We believe, though your storms frighten us.':'Why should we pray to a god who burns our homes?')}
+  else if(has('love you','i love','like you','proud of'))
+   {k.faith=Math.min(100,k.faith+4);say(ln(k,'love'))}
+  else if(has('gift','present','gold','reward','treasure'))
+   {k.faith=Math.min(100,k.faith+5);k.boost+=1;say(ln(k,'gift'))}
+  else if(has('sorry','forgive','apolog'))
+   {k.faith=Math.min(100,k.faith+4);say(ln(k,'sorry'))}
+  else if(has('thank','good job','well done','great work','nice work','good work'))
+   {k.faith=Math.min(100,k.faith+2);say(ln(k,'thanks'))}
+  else if(has('stupid','idiot','dumb','useless','hate you','ugly','pathetic','loser','suck'))
+   {k.faith=Math.max(0,k.faith-3);say(ln(k,'insult'))}
+  else if(has('who are you','your name','introduce','what are you'))say(ln(k,'who'));
+  else if(has('what do you want','what do you need','wish','desire','want'))say(ln(k,'want'));
+  else if(has('strongest','biggest','most powerful','winning','best kingdom')){const top=[...alive()].sort((a,b)=>kpop[b.id]-kpop[a.id])[0];say(top===k?`We are, of course! ${kpop[k.id]} strong and growing.`:`${kname(top)} is mightiest, with ${kpop[top.id]} people. For now.`)}
+  else if(has('enemy','enemies','hate','rival','threat')){const worst=alive().filter(o=>o!==k).sort((a,b)=>getRel(k.id,a.id)-getRel(k.id,b.id))[0];say(wars.length?`We are at war with ${wars.map(o=>o.name).join(' and ')}. May they fall.`:worst?`We trust ${worst.name} least. Their eyes are on our lands.`:'We have no enemies. We are alone in the world.')}
+  else if(has('story','history','legend','chronicle','what happened','news')){const li=[...document.querySelectorAll('#log li')].slice(0,3).map(l=>l.lastChild.textContent);say(li.length?'Listen, and remember: '+li.join(' Then, ')+'':'Our story has only begun.')}
+  else if(has('joke','funny','laugh'))say(ln(k,'joke'));
+  else if(has('how are','how is','are you ok','are you happy','mood','feel','status','report','how many','doing')){const mood=k.famine?'Hunger haunts our streets.':wars.length?'War weighs on our hearts.':k.boost?'These are golden days!':k.faith>60?'We are content and faithful.':'We endure.';say(`${mood} We are ${kpop[k.id]} souls in ${myC} ${myC===1?'city':'cities'}.${wars.length?' We fight '+wars.map(o=>o.name).join(' and ')+'.':' We are at peace.'}`)}
+  else if(word('hi','hello','hey','greetings','hail','yo','sup','howdy','hiya')||has('good morning','good evening'))say(ln(k,'greet'));
+  else say(ln(k,'unknown'))}}
 async function viaClaude(msg,to){
- const state=alive().map(k=>({id:k.id,name:k.name,color:CNAMES[k.id%12],race:RACES[k.race].n,leader:k.title+' '+k.leader,population:kpop[k.id],cities:cities.filter(c=>!c.dead&&c.k===k.id).length,faith:Math.round(k.faith),focus:k.focus,atWarWith:alive().filter(o=>atWar(k.id,o.id)).map(o=>o.id)}));
+ const state=alive().filter(hears).map(k=>({id:k.id,name:k.name,color:CNAMES[k.id%12],race:RACES[k.race].n,leader:k.title+' '+k.leader,population:kpop[k.id],cities:cities.filter(c=>!c.dead&&c.k===k.id).length,faith:Math.round(k.faith),focus:k.focus,atWarWith:alive().filter(o=>atWar(k.id,o.id)).map(o=>o.id)}));
  const prompt=`You voice kingdom leaders in Worldseed, a god sandbox game. The player is their god. Year ${year}.
-Kingdoms (JSON): ${JSON.stringify(state)}
+Kingdoms that hear the god (JSON): ${JSON.stringify(state)}
+Beasts roaming the world: ${JSON.stringify(beasts.map(b=>({name:b.name,kind:BEASTS[b.t].n,health:Math.round(b.hp/b.max*100)+'%'})))}
+The god speaks to mortals through black Monoliths that stand in their lands.
 The god is speaking to: ${to.length===1?`only the leader of kingdom id ${to[0].id}`:'all kingdom leaders'}.
 Recent conversation:\n${convo.slice(-8).join('\n')}
 The god now says: ${JSON.stringify(msg)}
 Answer in character as each addressed leader (one reply each, 1 to 3 short vivid sentences). Voices: Humans formal and courtly, Sylvans poetic and nature-loving, Grunts brutish and loud, Stonefolk gruff and proud. A leader whose faith is under 35 may refuse, bargain or complain. Leaders may also talk about their rivals and wars. Choose game actions that follow from what they agree to.
-Actions: {"do":"war","k":id,"target":id} | {"do":"peace","k":id,"target":id or omitted for all} | {"do":"focus","k":id,"focus":"grow"|"build"|"expand"|"defend"|"war"|"balanced"} | {"do":"sail","k":id} (launch ships with settlers to a new island) | {"do":"faith","k":id,"amount":-20..20}.
+Actions: {"do":"war","k":id,"target":id} | {"do":"peace","k":id,"target":id or omitted for all} | {"do":"focus","k":id,"focus":"grow"|"build"|"expand"|"defend"|"war"|"balanced"} | {"do":"sail","k":id} (launch ships with settlers to a new island, or a war fleet to an overseas enemy) | {"do":"hunt","k":id} (send warriors to slay the nearest beast) | {"do":"trade","k":id} (send a trade ship) | {"do":"fish","k":id} (send fishing boats) | {"do":"faith","k":id,"amount":-20..20}.
 Reply with JSON only: {"replies":[{"k":id,"text":"..."}],"actions":[...]}`;
  let v;try{v=await sample.json(prompt,{modelTier:'quick'})}catch(e){if(e&&e.code==='not_granted'){sample=null;aiNote()}throw e}
  if(typeof v==='string')v=JSON.parse(v.slice(v.indexOf('{'),v.lastIndexOf('}')+1));
  const ids=new Set(to.map(k=>k.id));for(const r of v.replies||[]){const k=kings[r.k];if(k&&!k.dead)bubble(`${k.title} ${k.leader}`,String(r.text||'').slice(0,400),k.col)}
  for(const a of v.actions||[])if(ids.has(a.k)||to.length>1)doAct(a);if(!(v.replies||[]).length)throw new Error('empty')}
 $('#say').onsubmit=async e=>{e.preventDefault();const msg=$('#msg').value.trim();if(!msg||busy)return;$('#msg').value='';
- const to=sel.value==='all'?alive():[kings[+sel.value]].filter(k=>k&&!k.dead);bubble('You, the god',msg,null,true);if(!to.length){bubble('Silence','No one is left to hear you.','#888');return}
+ const all=sel.value==='all'?alive():[kings[+sel.value]].filter(k=>k&&!k.dead);bubble('You, the god',msg,null,true);if(!all.length){bubble('Silence','No one is left to hear you.','#888');return}
+ if(!monos.length){bubble('The heavens','No one can hear you. Place a Monolith (Powers, Life, Monolith) in a kingdom\'s lands, and its people will hear your voice.','#7cf3ff');return}
+ const to=all.filter(hears),deaf=all.filter(k=>!hears(k));setTimeout(()=>{lastDeaf=deaf.map(k=>k.id).join()});if(deaf.length&&deaf.map(k=>k.id).join()!==lastDeaf)bubble('The heavens',`${deaf.map(kname).join(', ')} cannot hear you. No Monolith stands in their lands.`,'#7cf3ff');if(!to.length)return;
+ for(const mo of monos)if(to.some(k=>cities.some(c=>!c.dead&&c.k===k.id&&Math.hypot(c.x-mo.x,c.y-mo.y)<=c.r+10))){mo.glow=90;fx.push({t:'ring',x:mo.x,y:mo.y-1,a:0,m:40,c:'#7cf3ff',r:8})}
  if(sample){busy=true;const th=document.createElement('div');th.className='msg';th.textContent='The leaders confer…';chat.append(th);chat.scrollTop=chat.scrollHeight;
   try{await viaClaude(msg,to)}catch(err){offline(msg,to)}finally{th.remove();busy=false}}else offline(msg,to)};
 function aiNote(){$('#aiNote').textContent=sample?'Leaders think and answer with Claude. They obey if their faith in you is strong.':'Leaders answer from their own scrolls. They obey if their faith in you is strong.'}
@@ -458,9 +594,9 @@ if(window.claude&&claude.use)claude.use('sample').then(s=>{sample=s;aiNote()}).c
 /* ---------- kingdoms panel & stats ---------- */
 const FOC={balanced:'living their lives',grow:'growing families',build:'building',expand:'settling new lands',defend:'defending',war:'at war footing'};
 function renderKs(){const a=kings.filter(k=>!k.dead||year-k.born<1);$('#kl').innerHTML=a.length?alive().sort((x,y)=>kpop[y.id]-kpop[x.id]).map(k=>{const w=alive().filter(o=>atWar(k.id,o.id));const nc=cities.filter(c=>!c.dead&&c.k===k.id).length;
- return `<div class="k" style="--c:${k.col}"><h4>${esc(kname(k))}</h4><div class="meta">${RACES[k.race].n}, ruled by ${esc(k.title+' '+k.leader)}<br>${kpop[k.id]} people, ${nc} ${nc===1?'city':'cities'}, ${khouse[k.id]} houses, ${FOC[k.focus]}${w.length?`<br>At war with ${w.map(o=>esc(o.name)).join(', ')}`:''}</div><div class="meta">Faith in you ${Math.round(k.faith)}%</div><div class="bar"><span style="width:${Math.round(k.faith)}%"></span></div></div>`}).join(''):'<p class="note">No kingdoms. Pick a tribe from Life in Powers and click on grassland.</p>'}
+ return `<div class="k" style="--c:${k.col}"><h4>${esc(kname(k))}</h4><div class="meta">${RACES[k.race].n}, ruled by ${esc(k.title+' '+k.leader)}<br>${kpop[k.id]} people, ${nc} ${nc===1?'city':'cities'}, ${khouse[k.id]} houses, ${FOC[k.focus]}${w.length?`<br>At war with ${w.map(o=>esc(o.name)).join(', ')}`:''}<br>${hears(k)?'Hears you through a Monolith':'Cannot hear you: no Monolith nearby'}${k.glory?`, ${k.glory} beast${k.glory>1?'s':''} slain`:''}</div><div class="meta">Faith in you ${Math.round(k.faith)}%</div><div class="bar"><span style="width:${Math.round(k.faith)}%"></span></div></div>`}).join(''):'<p class="note">No kingdoms. Pick a tribe from Life in Powers and click on grassland.</p>'}
 function renderStats(){const a=alive();let wars=0;for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)if(atWar(a[i].id,a[j].id))wars++;
- $('#stats').innerHTML=`<span>Year <b>${year}</b></span><span>Population <b>${units.length}</b></span><span>Kingdoms <b>${a.length}</b></span><span>Cities <b>${cities.filter(c=>!c.dead).length}</b></span><span>Ships at sea <b>${boats.length}</b></span><span>Wars <b>${wars}</b></span>`}
+ $('#stats').innerHTML=`<span>Year <b>${year}</b></span><span>Population <b>${units.length}</b></span><span>Kingdoms <b>${a.length}</b></span><span>Cities <b>${cities.filter(c=>!c.dead).length}</b></span><span>Ships at sea <b>${boats.length}</b></span><span>Beasts <b>${beasts.length}</b></span><span>Wars <b>${wars}</b></span>`}
 
 /* ---------- rendering ---------- */
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -495,19 +631,44 @@ function draw(now){const w=cv.width,h=cv.height,s=view.s;ctx.setTransform(1,0,0,
   ctx.fillStyle='#2a1d16';ctx.fillRect(x-1,y-q*1.3,Math.max(1,s*.2),q*.8);ctx.fillStyle=K.col;ctx.fillRect(x,y-q*1.3,q*.6,q*.35);
   if(s>=4.5){ctx.fillStyle='#000a';ctx.fillText(c.name,x+1,y+q+12);ctx.fillStyle='#fff';ctx.fillText(c.name,x,y+q+11)}}
  for(const b of boats){const K=kings[b.k];ctx.fillStyle='#ffffff55';b.trail.forEach(([tx,ty],j)=>{const z=Math.max(1,s*.25*(j+1)/7);ctx.fillRect(tx*s-z/2,ty*s-z/2,z,z)});
-  const L=Math.max(13,s*2.6);ctx.save();ctx.translate(b.x*s,b.y*s);ctx.rotate(b.ang);ctx.fillStyle='#000c';ctx.beginPath();ctx.moveTo(L*.62,0);ctx.lineTo(L*.3,L*.3);ctx.lineTo(-L*.5,L*.28);ctx.lineTo(-L*.5,-L*.28);ctx.lineTo(L*.3,-L*.3);ctx.closePath();ctx.fill();
+  const L=Math.max(13,s*2.6)*(b.kind==='fish'?.65:1);ctx.save();ctx.translate(b.x*s,b.y*s);ctx.rotate(b.ang);ctx.fillStyle='#000c';ctx.beginPath();ctx.moveTo(L*.62,0);ctx.lineTo(L*.3,L*.3);ctx.lineTo(-L*.5,L*.28);ctx.lineTo(-L*.5,-L*.28);ctx.lineTo(L*.3,-L*.3);ctx.closePath();ctx.fill();
   ctx.fillStyle='#7a4a26';ctx.beginPath();ctx.moveTo(L*.55,0);ctx.lineTo(L*.27,L*.23);ctx.lineTo(-L*.44,L*.21);ctx.lineTo(-L*.44,-L*.21);ctx.lineTo(L*.27,-L*.23);ctx.closePath();ctx.fill();
   ctx.fillStyle='#a8703f';ctx.fillRect(-L*.36,-L*.1,L*.66,L*.2);ctx.restore();
-  const m=L*.9,bx=b.x*s,by=b.y*s;ctx.fillStyle='#3a2414';ctx.fillRect(bx-1,by-m,2,m);ctx.fillStyle=b.kind==='war'?'#2b2b2b':'#f6f1e4';ctx.beginPath();ctx.moveTo(bx+1,by-m);ctx.lineTo(bx+1+m*.55,by-m*.2);ctx.lineTo(bx+1,by-m*.15);ctx.fill();
+  const m=L*.9,bx=b.x*s,by=b.y*s;ctx.fillStyle='#3a2414';ctx.fillRect(bx-1,by-m,2,m);ctx.fillStyle=b.kind==='war'?'#2b2b2b':b.kind==='trade'?'#f2c14e':'#f6f1e4';ctx.beginPath();ctx.moveTo(bx+1,by-m);ctx.lineTo(bx+1+m*.55,by-m*.2);ctx.lineTo(bx+1,by-m*.15);ctx.fill();
   ctx.fillStyle=K.col;ctx.fillRect(bx-1,by-m-L*.22,L*.4,L*.2)}
  const us=Math.max(2,s*.55);for(const u of units){if(u.ab)continue;const x=u.x*s-us/2,y=u.y*s-us/2;ctx.fillStyle=u.kind==='w'?'#111':'#2228';ctx.fillRect(x-1,y-1,us+2,us+2);ctx.fillStyle=u.sick?'#a6e22e':kings[u.k].col;ctx.fillRect(x,y,us,us)}
+ ctx.textAlign='center';for(const v of volcs){const x=v.x*s,y=v.y*s,r=Math.max(5,s*1.2)*(1+.15*Math.sin(now/150));ctx.globalAlpha=.85;ctx.fillStyle='#ff5a1f';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(x,y,r*.5,0,7);ctx.fill();ctx.globalAlpha=1}
+ for(const mo of monos)drawMono(mo,s,now);for(const t of storms)drawStorm(t,s,now);for(const b of beasts)drawBeast(b,s,now);
  fx=fx.filter(e=>{e.a++;const x=e.x*s,y=e.y*s,p=Math.max(0,e.a)/e.m;
   if(e.t==='meteor'){if(e.a<0)return true;const k=1-p;ctx.strokeStyle='#ffcf6a';ctx.lineWidth=Math.max(2,s*.6);ctx.beginPath();ctx.moveTo(x+k*w*.4,y-k*h*.6);ctx.lineTo(x+k*w*.4+30*k+10,y-k*h*.6-50*k-15);ctx.stroke();ctx.fillStyle='#fff3c4';ctx.beginPath();ctx.arc(x+k*w*.4,y-k*h*.6,Math.max(3,s*.9),0,7);ctx.fill();if(e.a>=e.m)impact(e.x,e.y,e.r)}
   else if(e.t==='ring'){ctx.strokeStyle=e.c;ctx.globalAlpha=1-p;ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,e.r*s*p+2,0,7);ctx.stroke();ctx.globalAlpha=1}
   else if(e.t==='bolt'){ctx.strokeStyle='#fffbd0';ctx.globalAlpha=1-p;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);e.pts.forEach(([dx,j])=>ctx.lineTo(x+dx*s*2,y-j*h/7));ctx.stroke();ctx.fillStyle='#ffffff';ctx.globalAlpha=(1-p)*.25;ctx.fillRect(-view.x,-view.y,w,h);ctx.globalAlpha=1}
+  else if(e.t==='smoke'){ctx.fillStyle=`rgba(70,64,72,${.5*(1-p)})`;ctx.beginPath();ctx.arc(x+p*s*2,y-p*s*8,s*(.6+p*1.8),0,7);ctx.fill()}
+  else if(e.t==='breath'){ctx.save();ctx.translate(x,y);ctx.rotate(e.ang);ctx.globalAlpha=1-p;const L=s*3.2+10,g=ctx.createLinearGradient(0,0,L,0);g.addColorStop(0,'#fff3a0');g.addColorStop(1,'rgba(255,74,28,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(L,-L*.45);ctx.lineTo(L,L*.45);ctx.closePath();ctx.fill();ctx.restore();ctx.globalAlpha=1}
   else if(e.t==='drop'){ctx.fillStyle='#bfe6ff';ctx.fillRect(x,y-20+p*20,Math.max(1,s*.2),s)}
   return e.a<e.m});
- if(hover&&tool!=='pan'&&tool!=='inspect'){ctx.strokeStyle='#ffffffaa';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc((hover.x)*s,(hover.y)*s,(['meteor'].includes(tool)?brush+2:tool==='quake'?brush*2+3:tool==='bolt'?1.6:brush)*s,0,7);ctx.stroke()}}
+ if(hover&&tool!=='pan'&&tool!=='inspect'){ctx.strokeStyle='#ffffffaa';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc((hover.x)*s,(hover.y)*s,(tool==='meteor'?brush+2:tool==='quake'?brush*2+3:tool==='island'?brush*2+5:['bolt','monolith','dragon','kraken','behemoth','volcano','tornado'].includes(tool)?1.6:brush)*s,0,7);ctx.stroke()}}
+
+function drawMono(m,s,now){const x=m.x*s,y=m.y*s,hh=Math.max(26,s*4.2),ww=Math.max(8,s*1.3),g=.35+.25*Math.sin(now/400)+(m.glow>0?m.glow/90:0);if(m.glow>0)m.glow--;
+ ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(x+ww*.6,y,ww*1.1,ww*.35,0,0,7);ctx.fill();
+ ctx.fillStyle='#14111f';ctx.beginPath();ctx.moveTo(x-ww/2,y);ctx.lineTo(x-ww/2,y-hh*.88);ctx.lineTo(x,y-hh);ctx.lineTo(x+ww/2,y-hh*.88);ctx.lineTo(x+ww/2,y);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#4a4270';ctx.fillRect(x-ww/2,y-hh*.88,Math.max(1,ww*.18),hh*.88);
+ ctx.globalAlpha=Math.min(1,g);ctx.fillStyle='#7cf3ff';for(let j=0;j<4;j++)ctx.fillRect(x-ww*.15,y-hh*(.75-j*.17),ww*.3,Math.max(1,hh*.05));
+ if(m.glow>0){ctx.globalAlpha=m.glow/220;ctx.beginPath();ctx.arc(x,y-hh*.5,hh*.9,0,7);ctx.fill()}ctx.globalAlpha=1}
+function drawStorm(t,s,now){const x=t.x*s,y=t.y*s,S=Math.max(18,s*3.5);ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(x,y,S*.35,S*.12,0,0,7);ctx.fill();
+ for(let j=0;j<7;j++){const q=j/6,w=S*(.12+q*.4),off=Math.sin(now/90+j)*S*.08;ctx.fillStyle=`rgba(${200-j*10},${200-j*8},${214-j*6},${.78-q*.3})`;ctx.beginPath();ctx.ellipse(x+off,y-q*S*1.4,w,w*.3,0,0,7);ctx.fill()}}
+function drawBeast(b,s,now){const x=b.x*s,y=b.y*s,S=Math.max(24,s*3.6),f=Math.sin(now/120);
+ if(b.t==='dragon'){ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(x+S*.3,y+S*.55,S*.45,S*.15,0,0,7);ctx.fill();ctx.save();ctx.translate(x,y);ctx.rotate(b.ang);
+  ctx.fillStyle='#8e1b1b';for(const sg of[-1,1]){ctx.beginPath();ctx.moveTo(-S*.1,0);ctx.lineTo(-S*.35,sg*S*(.55+.25*f));ctx.lineTo(S*.18,sg*S*.1);ctx.closePath();ctx.fill()}
+  ctx.fillStyle='#d23a2a';ctx.beginPath();ctx.ellipse(0,0,S*.38,S*.13,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(-S*.32,-S*.05);ctx.lineTo(-S*.72,S*.1*f);ctx.lineTo(-S*.32,S*.05);ctx.fill();
+  ctx.fillStyle='#e85a3a';ctx.beginPath();ctx.arc(S*.42,0,S*.13,0,7);ctx.fill();ctx.fillStyle='#ffe066';ctx.fillRect(S*.45,-S*.07,S*.06,S*.05);ctx.restore()}
+ else if(b.t==='kraken'){ctx.strokeStyle='#6b2f8f';ctx.lineWidth=Math.max(2,S*.09);ctx.lineCap='round';for(let j=0;j<6;j++){const a=j/6*6.283+now/1500;ctx.beginPath();ctx.moveTo(x,y);for(let q=1;q<=4;q++){const r=S*.17*q,w=a+Math.sin(now/300+q+j)*.4;ctx.lineTo(x+Math.cos(w)*r,y+Math.sin(w)*r)}ctx.stroke()}
+  ctx.fillStyle='#8e44b8';ctx.beginPath();ctx.arc(x,y,S*.28,0,7);ctx.fill();ctx.fillStyle='#b77fd6';ctx.beginPath();ctx.arc(x-S*.08,y-S*.08,S*.1,0,7);ctx.fill();ctx.fillStyle='#ffe066';ctx.fillRect(x-S*.13,y,S*.07,S*.07);ctx.fillRect(x+S*.06,y,S*.07,S*.07)}
+ else{const bob=Math.abs(f)*S*.04;ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(x,y+S*.32,S*.5,S*.14,0,0,7);ctx.fill();ctx.fillStyle='#4a3524';for(const lx of[-.3,-.12,.12,.3])ctx.fillRect(x+S*lx-S*.06,y,S*.12,S*.32-(lx<0?bob:0));
+  ctx.fillStyle='#6d4c33';ctx.beginPath();ctx.ellipse(x,y-bob,S*.48,S*.28,0,0,7);ctx.fill();ctx.fillStyle='#8a6446';ctx.beginPath();ctx.ellipse(x-S*.08,y-S*.12-bob,S*.3,S*.1,0,0,7);ctx.fill();
+  const hx=x+(Math.cos(b.ang)>=0?S*.45:-S*.45);ctx.fillStyle='#5a3e2a';ctx.beginPath();ctx.arc(hx,y-S*.05-bob,S*.18,0,7);ctx.fill();ctx.fillStyle='#f1e6cf';ctx.fillRect(hx-S*.14,y-S*.3-bob,S*.06,S*.15);ctx.fillRect(hx+S*.08,y-S*.3-bob,S*.06,S*.15)}
+ const p=Math.max(0,b.hp/b.max);ctx.fillStyle='#000a';ctx.fillRect(x-S/2,y-S*.85,S,4);ctx.fillStyle=p>.5?'#7ddc6a':p>.25?'#ffd166':'#ff5a4a';ctx.fillRect(x-S/2,y-S*.85,S*p,4);
+ if(s>=4){ctx.fillStyle='#000a';ctx.fillText(b.name,x+1,y-S*.9-3);ctx.fillStyle='#ffd0d6';ctx.fillText(b.name,x,y-S*.9-4)}}
 
 let frame=0;
 function loop(now){frame++;
@@ -516,7 +677,7 @@ function loop(now){frame++;
  draw(now);if(frame%15===0)renderStats();if(frame%90===0&&$('#p-kingdoms').classList.contains('on'))renderKs();
  if(hudT&&--hudT===0)$('#hud').textContent=hover?hoverText():'';
  requestAnimationFrame(loop)}
-function hoverText(){const i=(hover.y|0)*W+(hover.x|0);if(i<0||i>=N)return'';const k=own[i];return `${TNAME[ter(i)]}${tree[i]?', forest':''}${k>=0?' · '+kname(kings[k])+' lands':''}`}
+function hoverText(){const i=(hover.y|0)*W+(hover.x|0);if(i<0||i>=N)return'';const k=own[i];const bb=beasts.find(b=>Math.hypot(b.x-hover.x,b.y-hover.y)<2);if(bb)return `${bb.name} the ${BEASTS[bb.t].n}, ${Math.round(bb.hp/bb.max*100)}% health`;if(monos.some(m=>Math.hypot(m.x-hover.x,m.y-hover.y)<1.5))return 'A Monolith. Kingdoms near it hear your voice.';return `${TNAME[ter(i)]}${tree[i]?', forest':''}${k>=0?' · '+kname(kings[k])+' lands':''}`}
 
 /* ---------- input ---------- */
 const dpr=()=>Math.min(2,window.devicePixelRatio||1);
@@ -531,11 +692,12 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const p=toTile(e);zoomAt(e.de
 $('#zin').onclick=()=>zoomAt(1.3,cv.width/2,cv.height/2);$('#zout').onclick=()=>zoomAt(1/1.3,cv.width/2,cv.height/2);$('#zfit').onclick=fit;
 $('#toolGroups').innerHTML=TOOLS.map(([g,ts])=>`<h3>${g}</h3><div class="tools">${ts.map(([id,n,c])=>`<button data-t="${id}" style="--c:${c}" class="${id===tool?'on':''}"><i></i>${n}</button>`).join('')}</div>`).join('');
 $('#toolGroups').onclick=e=>{const b=e.target.closest('button');if(!b)return;tool=b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b));
- const tips={inspect:'Click a city to learn about it.',pan:'Drag to move the map.',raise:'Hold to lift land from the sea.',lower:'Hold to sink land into water.',forest:'Hold to plant trees.',rain:'Hold to put out fires and green the land.',human:'Click grassland to place Humans.',sylvan:'Click grassland to place Sylvans.',grunt:'Click grassland to place Grunts. They love war.',stone:'Click land or mountains to place Stonefolk.',fire:'Hold to set the world on fire.',bolt:'Click to strike with lightning.',meteor:'Click to call down a meteor.',plague:'Brush over people to sicken them.',quake:'Click to shake the earth.',bless:'Click to heal people and raise their faith.'};hudMsg(tips[tool])};
+ const tips={inspect:'Click a city to learn about it.',pan:'Drag to move the map.',raise:'Hold to lift land from the sea.',lower:'Hold to sink land into water.',forest:'Hold to plant trees.',rain:'Hold to put out fires and green the land.',human:'Click grassland to place Humans.',sylvan:'Click grassland to place Sylvans.',grunt:'Click grassland to place Grunts. They love war.',stone:'Click land or mountains to place Stonefolk.',fire:'Hold to set the world on fire.',bolt:'Click to strike with lightning.',meteor:'Click to call down a meteor.',plague:'Brush over people to sicken them.',quake:'Click to shake the earth.',bless:'Click to heal people and raise their faith.',island:'Click the sea to raise a new island. Brush size sets how big.',monolith:'Place a Monolith near a city. Its people will hear you in the Talk tab.',dragon:'Click anywhere to unleash a Dragon. It burns cities.',kraken:'Click the sea to raise a Kraken. It sinks ships.',behemoth:'Click land to wake a Behemoth. It tramples houses.',volcano:'Click land to open a volcano.',tornado:'Click to send a tornado across the land.',madness:'Click a kingdom: it turns on the whole world.',harmony:'Click a kingdom: it makes peace with everyone.',golden:'Click a kingdom to start its golden age.'};hudMsg(tips[tool])};
 $('#brush').oninput=e=>{brush=+e.target.value;$('#brushV').textContent=brush};
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.p));if(b.dataset.p==='kingdoms')renderKs();if(b.dataset.p==='talk')renderTo()};
 $('#speed').onclick=e=>{const b=e.target.closest('button[data-s]');if(!b)return;speed=+b.dataset.s;document.querySelectorAll('#speed [data-s]').forEach(x=>x.classList.toggle('on',x===b))};
-let confirmNew=0;$('#newWorld').onclick=e=>{if(Date.now()-confirmNew>3000){confirmNew=Date.now();e.target.textContent='Click again to confirm';setTimeout(()=>e.target.textContent='New world',3000);return}confirmNew=0;e.target.textContent='New world';genWorld()};
+$('#newWorld').onclick=e=>{const m=$('#newMenu');m.hidden=!m.hidden;e.target.setAttribute('aria-expanded',String(!m.hidden))};
+$('#newMenu').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#newMenu').hidden=true;$('#newWorld').setAttribute('aria-expanded','false');genWorld(b.dataset.w);if(b.dataset.w==='ocean'){const t=document.querySelector('[data-t="island"]');if(t)t.click()}};
 
 /* ---------- saving worlds: Vercel Blob when deployed on Vercel, this browser otherwise ---------- */
 function rid(){return Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('')}
@@ -546,16 +708,18 @@ function snapshot(){const idx=new Map(units.map((u,i)=>[u,i]));
  return{v:1,year,tick,SEA,hgt:b64(hgt),tree:b64(tree),fire:b64(fire),bld:b64(bld),jit:b64(jit),cities:cities.map(c=>({...c})),kings:kings.map(k=>({...k})),rel:[...rel],
   units:units.map(u=>[+u.x.toFixed(2),+u.y.toFixed(2),u.k,u.kind,Math.round(u.hp),u.age,Math.round(u.life),u.sick,u.ab?1:0]),
   boats:boats.filter(b=>!b.done).map(b=>({k:b.k,kind:b.kind,x:b.x,y:b.y,path:b.path,pi:b.pi,landing:b.landing,site:b.site,crew:b.crew.map(u=>idx.get(u)).filter(i=>i!=null)})),
+  monos:monos.map(m=>[m.x,m.y]),beasts:beasts.map(b=>({t:b.t,x:b.x,y:b.y,hp:b.hp,name:b.name})),
   events,log:[...document.querySelectorAll('#log li')].slice(0,80).map(li=>[li.className,li.firstChild.textContent,li.lastChild.textContent])}}
 function restore(d,id,name){if(!d||d.v!==1)throw new Error('Not a Worldseed save');const num=(v,a,b)=>Math.max(a,Math.min(b,Number(v)||0));
  const H2=unb64(d.hgt,Float32Array,N),T2=unb64(d.tree,Uint8Array,N),F2=unb64(d.fire,Uint8Array,N),B2=unb64(d.bld,Int16Array,N),J2=unb64(d.jit,Float32Array,N);
  const K2=(d.kings||[]).slice(0,64).map((k,i)=>({id:i,race:RACES[k.race]?k.race:'human',name:String(k.name).slice(0,30),col:/^#[0-9a-f]{6}$/i.test(k.col)?k.col:COLS[i%12],leader:String(k.leader).slice(0,30),title:String(k.title).slice(0,20),
-  faith:num(k.faith,0,100),focus:FOC[k.focus]?k.focus:'balanced',focusT:num(k.focusT,0,99),boost:num(k.boost,0,999),famine:num(k.famine,0,999),target:-1,dead:!!k.dead,born:num(k.born,0,1e7)}));
+  faith:num(k.faith,0,100),focus:FOC[k.focus]?k.focus:'balanced',focusT:num(k.focusT,0,99),boost:num(k.boost,0,999),famine:num(k.famine,0,999),target:-1,dead:!!k.dead,born:num(k.born,0,1e7),glory:num(k.glory,0,999)|0,hunt:0}));
  const C2=(d.cities||[]).slice(0,2000).map((c,i)=>({x:num(c.x,0,W-1)|0,y:num(c.y,0,H-1)|0,k:num(c.k,0,K2.length-1)|0,name:String(c.name).slice(0,30),houses:num(c.houses,0,9999)|0,r:4,dead:!!c.dead,id:i}));
  for(let i=0;i<N;i++)if(B2[i]<0||B2[i]>C2.length)B2[i]=0;
  const U2=(d.units||[]).slice(0,3000).map(a=>({x:num(a[0],0,W-.01),y:num(a[1],0,H-.01),k:num(a[2],0,K2.length-1)|0,kind:a[3]==='w'?'w':'v',hp:num(a[4],1,100),age:num(a[5],0,1e9),life:num(a[6],1,1e9),sick:num(a[7],0,1e4),ab:a[8]?1:0,cd:0})).map(u=>(u.tx=u.x,u.ty=u.y,u));
- const B3=(d.boats||[]).slice(0,200).map(b=>({k:num(b.k,0,K2.length-1)|0,kind:b.kind==='war'?'war':'settle',x:num(b.x,0,W),y:num(b.y,0,H),path:(b.path||[]).map(j=>num(j,0,N-1)|0),pi:num(b.pi,0,1e6)|0,landing:num(b.landing,0,N-1)|0,site:{x:num(b.site?.x,0,W-1),y:num(b.site?.y,0,H-1)},crew:(b.crew||[]).map(i=>U2[i]).filter(Boolean),ang:0,trail:[]}));
+ const B3=(d.boats||[]).slice(0,200).map(b=>({k:num(b.k,0,K2.length-1)|0,kind:SHIPN[b.kind]?b.kind:'settle',hp:40,x:num(b.x,0,W),y:num(b.y,0,H),path:(b.path||[]).map(j=>num(j,0,N-1)|0),pi:num(b.pi,0,1e6)|0,landing:b.kind==='fish'?-1:num(b.landing,0,N-1)|0,site:{x:num(b.site?.x,0,W-1),y:num(b.site?.y,0,H-1)},crew:(b.crew||[]).map(i=>U2[i]).filter(Boolean),ang:0,trail:[]}));
  for(const u of U2)if(u.ab&&!B3.some(b=>b.crew.includes(u)))u.ab=0;
+ monos=(d.monos||[]).slice(0,8).filter(Array.isArray).map(([x,y])=>({x:num(x,0,W-1),y:num(y,0,H-1),glow:0}));beasts=(d.beasts||[]).slice(0,10).filter(b=>b&&BEASTS[b.t]).map(b=>({t:b.t,x:num(b.x,0,W-1),y:num(b.y,0,H-1),hp:num(b.hp,1,BEASTS[b.t].hp),max:BEASTS[b.t].hp,tx:num(b.x,0,W-1),ty:num(b.y,0,H-1),cd:40,name:String(b.name).slice(0,30),ang:0,last:-1}));storms=[];volcs=[];kBeast.clear();
  hgt=H2;tree=T2;fire=F2;bld=B2;jit=J2;kings=K2;cities=C2;units=U2;boats=B3;fx=[];SEA=num(d.SEA,.2,.7);year=num(d.year,0,1e7)|0;tick=num(d.tick,0,1e12)|0;
  rel=new Map((d.rel||[]).filter(e=>Array.isArray(e)).map(([a,v])=>[Number(a)|0,num(v,-100,100)]));kpop=kings.map(()=>0);khouse=kings.map(()=>0);own=new Int16Array(N).fill(-1);land=new Int32Array(N);
  if(Array.isArray(d.events)){events=d.events.filter(e=>e&&EVT[e.type]).slice(0,100).map(e=>({name:String(e.name).slice(0,40),type:e.type,target:['all','random','strongest','weakest'].includes(e.target)?e.target:'all',pow:num(e.pow,1,5)|0,every:num(e.every,0,1000)|0,msg:String(e.msg||'').slice(0,120),last:num(e.last,0,1e7)|0}));saveEv();renderEv()}
@@ -569,7 +733,7 @@ const local={list(){try{return JSON.parse(localStorage.getItem(LKEY)||'[]')}catc
  save(id,name,data){const l=local.list().filter(w=>w.id!==id);try{localStorage.setItem('worldseed-save-'+id,JSON.stringify(data))}catch(e){throw new Error('This browser has no room left for saves. Delete an old world.')}l.unshift({id,name,year:data.year,savedAt:new Date().toISOString()});localStorage.setItem(LKEY,JSON.stringify(l))},
  load(id){const t=localStorage.getItem('worldseed-save-'+id);if(!t)throw new Error('Save not found');return JSON.parse(t)},
  del(id){localStorage.removeItem('worldseed-save-'+id);localStorage.setItem(LKEY,JSON.stringify(local.list().filter(w=>w.id!==id)))}};
-async function listSaves(){if(cloud!==false){try{const j=await api('');if(j&&j.storage==='vercel-blob'){cloud=true;return j.worlds}}catch(e){if(cloud===true)throw e;if(/Blob/.test(e.message))cloudErr=e.message}cloud=false}return local.list()}
+async function listSaves(){if(location.protocol==='file:')cloud=false;if(cloud!==false){try{const j=await api('');if(j&&j.storage==='vercel-blob'){cloud=true;return j.worlds}}catch(e){if(cloud===true)throw e;if(/Blob/.test(e.message))cloudErr=e.message}cloud=false}return local.list()}
 function status(t,err){const m=$('#mStatus');m.textContent=t;m.classList.toggle('err',!!err)}
 async function showSaves(){$('#saves').innerHTML='<li><small>Loading…</small></li>';
  try{const ws=await listSaves();$('#mWhere').textContent=cloud?'Worlds are saved in Vercel Blob storage, so they are there on every device that opens this site.':cloudErr?`Vercel storage is not ready (${cloudErr}), so worlds are saved in this browser for now.`:'Worlds are saved in this browser only. Deploy the game on Vercel with a Blob store to keep them in the cloud.';
@@ -587,7 +751,7 @@ $('#saves').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
 
 cv.width=Math.round(stage.clientWidth*dpr())||800;cv.height=Math.round(stage.clientHeight*dpr())||500;
 genWorld();renderEv();aiNote();
-bubble('The heavens','Speak, and your people will listen. Try "Build more houses" or "Declare war on blue".','#ffd166');
+bubble('The heavens','Speak through a Monolith, and the people near it will listen. Try "Hello!", "Build more houses" or "Slay the monster".','#ffd166');
 requestAnimationFrame(loop);
 }
 </script>

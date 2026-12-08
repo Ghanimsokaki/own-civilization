@@ -3,6 +3,19 @@
 A god sandbox game. Shape a pixel world, place tribes, watch kingdoms grow, sail
 and go to war, write your own world events, and talk to kingdom leaders.
 
+What you can do:
+
+- **Shape the world:** raise or sink land, make whole islands, grow forests, rain. Start
+  from a random world or an empty ocean.
+- **Place peoples:** Humans, Sylvans, Grunts and Stonefolk build cities, sail settler,
+  trade, fishing and war ships, and fight wars on land and sea.
+- **Speak through Monoliths:** kingdoms hear you in the Talk tab only if a Monolith
+  stands in their lands. Leaders answer and follow orders if their faith is strong.
+- **Unleash beasts:** a Dragon, a Kraken and a Behemoth. Warriors band together to slay them.
+- **Wrath and grace:** fire, lightning, meteors, plague, earthquakes, volcanoes,
+  tornadoes, madness, blessings, harmony and golden ages.
+- **Write events** that fire on demand or every few years, and save worlds to load later.
+
 Open `index.html` in a browser to play. Worlds saved there stay in that browser.
 
 ## Saving worlds to Vercel Blob storage
