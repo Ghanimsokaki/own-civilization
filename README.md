@@ -16,34 +16,37 @@ What you can do:
   tornadoes, madness, blessings, harmony and golden ages.
 - **Write events** that fire on demand or every few years, and save worlds to load later.
 
-Open `index.html` in a browser to play. Worlds saved there stay in that browser.
+Open `index.html` in a browser to play.
 
-## Saving worlds to Vercel Blob storage
+## Saving and sharing worlds
 
-The Vercel project `civilowni` already has a public Blob store, `worldseed-worlds`,
-connected to it. The steps below are for setting it up again in another project.
+**Save / Load** keeps each player's worlds in their own browser, in IndexedDB. Nobody
+else can see or change them.
 
-When the game runs on Vercel, the **Save / Load** button stores worlds in
-[Vercel Blob](https://vercel.com/docs/vercel-blob), so they are there on every
-device that opens the site.
+On the Vercel site, a saved world can also be **shared**. Shared worlds go to
+[Vercel Blob](https://vercel.com/docs/vercel-blob) storage, where every player can load
+them. Each browser holds a secret key, and only the browser that shared a world can
+replace or delete it.
 
-1. Import this repository into Vercel (Add New, then Project). No build settings
-   are needed: `index.html` is served as is and `api/` holds the functions.
-2. In the project, open **Storage**, create a **Blob** store and connect it to
-   the project. This adds the `BLOB_READ_WRITE_TOKEN` environment variable.
-3. Redeploy. The Save / Load window now says worlds are saved in Vercel Blob.
+The Vercel project `civilowni` has a public Blob store, `worldseed-worlds`, connected to
+it. To set this up in another project:
 
-If you made the store **private**, also set the environment variable
-`BLOB_ACCESS=private`. Public stores need nothing else.
+1. Import this repository into Vercel. No build settings are needed: `index.html` is
+   served as is and `api/` holds the functions.
+2. In the project, open **Storage**, create a **Blob** store and connect it. This adds
+   the `BLOB_READ_WRITE_TOKEN` environment variable.
+3. Redeploy.
+
+If the store is **private**, also set the environment variable `BLOB_ACCESS=private`.
 
 ### API
 
 | Route | Does |
 | --- | --- |
-| `GET /api/worlds` | List saved worlds |
-| `POST /api/worlds` | Save `{ id, name, data }` |
-| `GET /api/worlds/:id` | Load one world |
-| `DELETE /api/worlds/:id` | Delete one world |
+| `GET /api/worlds` | List shared worlds |
+| `POST /api/worlds` | Share `{ id, key, name, data }`; `key` is the sharing browser's secret |
+| `GET /api/worlds/:id` | Load one shared world |
+| `DELETE /api/worlds/:id` | Stop sharing it; send the secret in the `X-Owner-Key` header |
 
-Each save is one JSON file under `worlds/` in the store. Anyone who can open the
-deployed site can see, load and delete the saved worlds there.
+Each shared world is one JSON file under `worlds/` in the store. Its file name holds a
+hash of the owner's key, never the key itself.

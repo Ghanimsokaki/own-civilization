@@ -80,6 +80,7 @@ input[type=range]{accent-color:var(--acc);padding:0;border:0;background:none}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(540px,100%);max-height:86vh;overflow:auto;display:grid;gap:10px}
 .mhead{display:flex;justify-content:space-between;align-items:center}.mhead h2{font-size:24px;color:var(--acc2)}.mhead button{width:44px;padding:0}
 #mStatus.err{color:#ff9a85}
+.mh{font-size:17px;color:var(--acc2);margin:6px 0 0}.evs li .sh{color:#7cf3ff}
 .chron{margin:0 max(2vw,12px) 24px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .chron h2{font-size:20px;color:var(--acc2);margin-bottom:8px}
 #log{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;font-size:14px;display:grid;gap:3px}
@@ -149,7 +150,9 @@ input[type=range]{accent-color:var(--acc);padding:0;border:0;background:none}
   <p class="note" id="mWhere">Checking storage…</p>
   <form class="say" id="saveForm"><input id="saveName" maxlength="40" placeholder="Name this world" aria-label="World name"><button class="primary">Save world</button></form>
   <p class="note" id="mStatus" aria-live="polite"></p>
+  <h3 class="mh">Saved in this browser</h3>
   <ul class="evs" id="saves"></ul>
+  <div id="sharedBox" hidden><h3 class="mh">Shared worlds</h3><p class="note">Worlds players shared for everyone. Anyone can load them. Only the player who shared one can delete it.</p><ul class="evs" id="shared"></ul></div>
 </div></div>
 <section class="chron"><h2>Chronicle</h2><ol id="log"></ol></section>
 <script>
@@ -458,7 +461,7 @@ let hudT=0;function hudMsg(t){$('#hud').textContent=t;hudT=180}
 /* ---------- events ---------- */
 let events=[];try{events=JSON.parse(localStorage.getItem('worldseed-events')||'null')}catch(e){}
 if(!Array.isArray(events))events=[{name:'The Red Cough',type:'plague',target:'random',pow:3,every:0,msg:'Healers burned herbs in the streets.'},{name:'Night of Falling Stars',type:'meteors',target:'all',pow:2,every:0,msg:''},{name:'Harvest of Plenty',type:'golden',target:'all',pow:3,every:25,msg:'The granaries overflowed.'}];
-const saveEv=()=>{try{localStorage.setItem('worldseed-events',JSON.stringify(events))}catch(e){}};
+const saveEv=()=>{idbPut('meta',events,'events').catch(()=>{try{localStorage.setItem('worldseed-events',JSON.stringify(events))}catch(e){}})};
 function pickTargets(t){const a=alive();if(!a.length)return[];if(t==='all')return a;if(t==='random')return[pick(a)];const s=[...a].sort((x,y)=>kpop[y.id]-kpop[x.id]);return[t==='strongest'?s[0]:s[s.length-1]]}
 function kSpot(k){const my=cities.filter(c=>!c.dead&&c.k===k.id);if(!my.length)return null;const c=pick(my);return{x:c.x+(R()*2-1)*c.r,y:c.y+(R()*2-1)*c.r}}
 function runEvent(e){const T=pickTargets(e.target),s=+e.pow,names=T.map(kname).join(', ')||'the empty world';let what='';
@@ -722,32 +725,57 @@ function restore(d,id,name){if(!d||d.v!==1)throw new Error('Not a Worldseed save
  monos=(d.monos||[]).slice(0,8).filter(Array.isArray).map(([x,y])=>({x:num(x,0,W-1),y:num(y,0,H-1),glow:0}));beasts=(d.beasts||[]).slice(0,10).filter(b=>b&&BEASTS[b.t]).map(b=>({t:b.t,x:num(b.x,0,W-1),y:num(b.y,0,H-1),hp:num(b.hp,1,BEASTS[b.t].hp),max:BEASTS[b.t].hp,tx:num(b.x,0,W-1),ty:num(b.y,0,H-1),cd:40,name:String(b.name).slice(0,30),ang:0,last:-1}));storms=[];volcs=[];kBeast.clear();
  hgt=H2;tree=T2;fire=F2;bld=B2;jit=J2;kings=K2;cities=C2;units=U2;boats=B3;fx=[];SEA=num(d.SEA,.2,.7);year=num(d.year,0,1e7)|0;tick=num(d.tick,0,1e12)|0;
  rel=new Map((d.rel||[]).filter(e=>Array.isArray(e)).map(([a,v])=>[Number(a)|0,num(v,-100,100)]));kpop=kings.map(()=>0);khouse=kings.map(()=>0);own=new Int16Array(N).fill(-1);land=new Int32Array(N);
- if(Array.isArray(d.events)){events=d.events.filter(e=>e&&EVT[e.type]).slice(0,100).map(e=>({name:String(e.name).slice(0,40),type:e.type,target:['all','random','strongest','weakest'].includes(e.target)?e.target:'all',pow:num(e.pow,1,5)|0,every:num(e.every,0,1000)|0,msg:String(e.msg||'').slice(0,120),last:num(e.last,0,1e7)|0}));saveEv();renderEv()}
+ if(Array.isArray(d.events)){events=cleanEvents(d.events);saveEv();renderEv()}
  const L=$('#log');L.innerHTML='';for(const [c,y,t] of (d.log||[]).slice(0,120)){const li=document.createElement('li');if(['war','god','good'].includes(c))li.className=c;const b=document.createElement('b');b.textContent=String(y).slice(0,20);li.append(b,String(t).slice(0,400));L.append(li)}
  worldId=id;worldName=name;calcOwn();terDirty=true;fit();renderKs();renderTo();renderStats();log(`The world "${name}" was restored.`,'god')}
 
-const API='/api/worlds';let cloud=null,cloudErr='';
+/* Saves: each player's own worlds live in IndexedDB in their browser. On the Vercel site,
+   a save can also be shared to Vercel Blob, where anyone can load it. */
+let dbP=null;
+function idb(){return dbP||(dbP=new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('This browser cannot store worlds.'));
+ const r=indexedDB.open('worldseed',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('saves'))d.createObjectStore('saves',{keyPath:'id'});if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta')};
+ r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error||new Error('Storage is blocked in this browser.'));r.onblocked=()=>rej(new Error('Close other Worldseed tabs and try again.'))}))}
+function idbReq(store,mode,fn){return idb().then(d=>new Promise((res,rej)=>{const t=d.transaction(store,mode),q=fn(t.objectStore(store));t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('This browser has no room left. Delete an old world.'))}))}
+const idbGet=(st,k)=>idbReq(st,'readonly',o=>o.get(k)),idbPut=(st,v,k)=>idbReq(st,'readwrite',o=>k===undefined?o.put(v):o.put(v,k)),idbDel=(st,k)=>idbReq(st,'readwrite',o=>o.delete(k)),idbAll=st=>idbReq(st,'readonly',o=>o.getAll());
+const store={
+ async list(){return(await idbAll('saves')).map(w=>({id:w.id,name:w.name,year:w.year,savedAt:w.savedAt})).sort((a,b)=>a.savedAt<b.savedAt?1:-1)},
+ async save(id,name,data){await idbPut('saves',{id,name:String(name),year:data.year,savedAt:new Date().toISOString(),data})},
+ async load(id){const w=await idbGet('saves',id);if(!w)throw new Error('Save not found');return w},
+ del:id=>idbDel('saves',id)};
+async function migrateOld(){try{const l=JSON.parse(localStorage.getItem('worldseed-saves')||'[]');for(const w of l){const t=localStorage.getItem('worldseed-save-'+w.id);if(t)await idbPut('saves',{id:w.id,name:String(w.name),year:w.year,savedAt:w.savedAt,data:JSON.parse(t)});localStorage.removeItem('worldseed-save-'+w.id)}localStorage.removeItem('worldseed-saves');
+ const ev=localStorage.getItem('worldseed-events');if(ev){await idbPut('meta',JSON.parse(ev),'events');localStorage.removeItem('worldseed-events')}}catch(e){}}
+let ownerKey='',myOwner='';
+async function getOwner(){if(myOwner)return myOwner;let k=await idbGet('meta','ownerKey').catch(()=>null);if(!/^[a-f0-9]{32}$/.test(k||'')){k=rid()+rid();await idbPut('meta',k,'ownerKey').catch(()=>{})}ownerKey=k;
+ const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k));myOwner=[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,16);return myOwner}
+const cleanEvents=a=>a.filter(e=>e&&EVT[e.type]).slice(0,100).map(e=>({name:String(e.name).slice(0,40),type:e.type,target:['all','random','strongest','weakest'].includes(e.target)?e.target:'all',pow:Math.max(1,Math.min(5,+e.pow|0)),every:Math.max(0,Math.min(1000,+e.every|0)),msg:String(e.msg||'').slice(0,120),last:Math.max(0,+e.last|0)}));
+migrateOld().then(()=>idbGet('meta','events')).then(v=>{if(Array.isArray(v)){events=cleanEvents(v);renderEv()}}).catch(()=>{});
+
+const API='/api/worlds';let cloud=null;
 async function api(path,opt){const r=await fetch(API+path,opt);let j=null;const t=await r.text();try{j=JSON.parse(t)}catch(e){}if(!r.ok)throw new Error(j&&j.error||`Storage answered ${r.status}`);return j}
-const LKEY='worldseed-saves';
-const local={list(){try{return JSON.parse(localStorage.getItem(LKEY)||'[]')}catch(e){return[]}},
- save(id,name,data){const l=local.list().filter(w=>w.id!==id);try{localStorage.setItem('worldseed-save-'+id,JSON.stringify(data))}catch(e){throw new Error('This browser has no room left for saves. Delete an old world.')}l.unshift({id,name,year:data.year,savedAt:new Date().toISOString()});localStorage.setItem(LKEY,JSON.stringify(l))},
- load(id){const t=localStorage.getItem('worldseed-save-'+id);if(!t)throw new Error('Save not found');return JSON.parse(t)},
- del(id){localStorage.removeItem('worldseed-save-'+id);localStorage.setItem(LKEY,JSON.stringify(local.list().filter(w=>w.id!==id)))}};
-async function listSaves(){if(location.protocol==='file:')cloud=false;if(cloud!==false){try{const j=await api('');if(j&&j.storage==='vercel-blob'){cloud=true;return j.worlds}}catch(e){if(cloud===true)throw e;if(/Blob/.test(e.message))cloudErr=e.message}cloud=false}return local.list()}
+async function listShared(){if(location.protocol==='file:'||cloud===false)return null;try{const j=await api('');if(j&&j.storage==='vercel-blob'){cloud=true;return j.worlds}}catch(e){}cloud=false;return null}
 function status(t,err){const m=$('#mStatus');m.textContent=t;m.classList.toggle('err',!!err)}
+const when=t=>esc(new Date(t).toLocaleString());
 async function showSaves(){$('#saves').innerHTML='<li><small>Loading…</small></li>';
- try{const ws=await listSaves();$('#mWhere').textContent=cloud?'Worlds are saved in Vercel Blob storage, so they are there on every device that opens this site.':cloudErr?`Vercel storage is not ready (${cloudErr}), so worlds are saved in this browser for now.`:'Worlds are saved in this browser only. Deploy the game on Vercel with a Blob store to keep them in the cloud.';
-  $('#saves').innerHTML=ws.length?ws.map(w=>`<li><div><b>${esc(w.name)}</b><small>Year ${Number(w.year)|0}, saved ${esc(new Date(w.savedAt).toLocaleString())}${w.id===worldId?', this world':''}</small></div><button data-load="${esc(w.id)}" data-n="${esc(w.name)}">Load</button><button data-rm="${esc(w.id)}" aria-label="Delete ${esc(w.name)}">×</button></li>`).join(''):'<li><small>No saved worlds yet.</small></li>'}
- catch(e){$('#saves').innerHTML='';status(e.message,true)}}
+ try{const ws=await store.list();$('#mWhere').textContent='Your worlds are saved in this browser, so only you can see them.'+(cloud!==false&&location.protocol!=='file:'?' Share one to let anyone load it.':'');
+  $('#saves').innerHTML=ws.length?ws.map(w=>`<li><div><b>${esc(w.name)}</b><small>Year ${Number(w.year)|0}, saved ${when(w.savedAt)}${w.id===worldId?', this world':''}</small></div><button data-load="${esc(w.id)}">Load</button>${cloud?`<button data-share="${esc(w.id)}">Share</button>`:''}<button data-rm="${esc(w.id)}" aria-label="Delete ${esc(w.name)}">×</button></li>`).join(''):'<li><small>No saved worlds yet. Name this world and save it.</small></li>'}
+ catch(e){$('#saves').innerHTML='';status(e.message,true)}
+ const sh=await listShared(),mine=await getOwner().catch(()=>'');$('#sharedBox').hidden=!sh;if(!sh)return;
+ if(cloud)$('#saves').querySelectorAll('li').forEach(li=>{if(li.querySelector('[data-load]')&&!li.querySelector('[data-share]')){const b=document.createElement('button');b.dataset.share=li.querySelector('[data-load]').dataset.load;b.textContent='Share';li.querySelector('[data-rm]').before(b)}});
+ $('#shared').innerHTML=sh.length?sh.map(w=>`<li><div><b>${esc(w.name)}</b><small>Year ${Number(w.year)|0}, shared ${when(w.savedAt)}${w.owner===mine?' <span class="sh">by you</span>':''}</small></div><button data-sload="${esc(w.id)}" data-n="${esc(w.name)}">Load</button>${w.owner===mine?`<button data-srm="${esc(w.id)}" aria-label="Stop sharing ${esc(w.name)}">×</button>`:''}</li>`).join(''):'<li><small>No one has shared a world yet.</small></li>'}
 $('#worldsBtn').onclick=()=>{$('#modal').classList.add('on');$('#saveName').value=worldName||(kings[0]?`The age of ${kings[0].name}`:'My world');status('');showSaves();$('#saveName').focus()};
 const closeM=()=>$('#modal').classList.remove('on');$('#mClose').onclick=closeM;$('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
 $('#saveForm').onsubmit=async e=>{e.preventDefault();const name=$('#saveName').value.trim().slice(0,40)||'My world',btn=e.submitter||$('#saveForm button');btn.disabled=true;status('Saving…');
- try{const data=snapshot();if(cloud===null)await listSaves();if(cloud)await api('',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:worldId,name,data})});else local.save(worldId,name,data);
-  worldName=name;status(`Saved "${name}" at year ${year}${cloud?' to Vercel Blob':' in this browser'}.`);log(`The world was saved as "${name}".`,'god');showSaves()}catch(err){status(err.message,true)}finally{btn.disabled=false}};
-$('#saves').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.load){status('Loading…');try{const d=cloud?await api('/'+encodeURIComponent(b.dataset.load)):local.load(b.dataset.load);restore(d,b.dataset.load,b.dataset.n);status('');closeM()}catch(err){status('Could not load that world: '+err.message,true)}}
- else if(b.dataset.rm){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Delete?';setTimeout(()=>{b.dataset.sure='';b.textContent='×'},3000);return}
-  try{if(cloud)await api('/'+encodeURIComponent(b.dataset.rm),{method:'DELETE'});else local.del(b.dataset.rm);status('Deleted.');showSaves()}catch(err){status(err.message,true)}}};
+ try{await store.save(worldId,name,snapshot());worldName=name;status(`Saved "${name}" at year ${year} in this browser.`);log(`The world was saved as "${name}".`,'god');showSaves()}catch(err){status(err.message,true)}finally{btn.disabled=false}};
+const confirmBtn=(b,label)=>{if(b.dataset.sure==='1')return true;b.dataset.sure='1';const t=b.textContent;b.textContent=label;setTimeout(()=>{b.dataset.sure='';b.textContent=t},3000);return false};
+async function onList(e){const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ try{
+  if(d.load){status('Loading…');const w=await store.load(d.load);restore(w.data,w.id,w.name);status('');closeM()}
+  else if(d.sload){status('Loading…');const data=await api('/'+encodeURIComponent(d.sload));restore(data,rid(),d.n);status('');closeM()}
+  else if(d.share){status('Sharing…');const w=await store.load(d.share);await getOwner();await api('',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:w.id,key:ownerKey,name:w.name,data:w.data})});status(`Shared "${w.name}". Anyone can load it now.`);showSaves()}
+  else if(d.rm){if(!confirmBtn(b,'Delete?'))return;await store.del(d.rm);status('Deleted.');showSaves()}
+  else if(d.srm){if(!confirmBtn(b,'Unshare?'))return;await getOwner();await api('/'+encodeURIComponent(d.srm),{method:'DELETE',headers:{'x-owner-key':ownerKey}});status('No longer shared.');showSaves()}
+ }catch(err){status(err.message,true)}}
+$('#saves').onclick=onList;$('#shared').onclick=onList;
 
 cv.width=Math.round(stage.clientWidth*dpr())||800;cv.height=Math.round(stage.clientHeight*dpr())||500;
 genWorld();renderEv();aiNote();

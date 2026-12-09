@@ -1,6 +1,6 @@
-// GET    /api/worlds/:id   load one saved world
-// DELETE /api/worlds/:id   delete it
-import { readWorld, deleteWorld, send, ID_RE } from '../../lib/store.js';
+// GET    /api/worlds/:id   load one shared world
+// DELETE /api/worlds/:id   stop sharing it; needs the owner key in the X-Owner-Key header
+import { readWorld, deleteWorld, send, ID_RE, KEY_RE } from '../../lib/store.js';
 
 export default async function handler(req, res) {
   const id = String(req.query.id || '');
@@ -14,7 +14,12 @@ export default async function handler(req, res) {
       return res.status(200).send(json);
     }
     if (req.method === 'DELETE') {
-      return (await deleteWorld(id)) ? send(res, 200, { ok: true }) : send(res, 404, { error: 'World not found.' });
+      const key = String(req.headers['x-owner-key'] || '');
+      if (!KEY_RE.test(key)) return send(res, 400, { error: 'Missing owner key.' });
+      const r = await deleteWorld(id, key);
+      if (r === 'missing') return send(res, 404, { error: 'World not found.' });
+      if (r === 'forbidden') return send(res, 403, { error: 'Only the player who shared this world can delete it.' });
+      return send(res, 200, { ok: true });
     }
     res.setHeader('Allow', 'GET, DELETE');
     return send(res, 405, { error: 'Method not allowed.' });
